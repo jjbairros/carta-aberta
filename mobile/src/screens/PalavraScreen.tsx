@@ -13,6 +13,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { FONTS, RADII } from '../theme/tokens';
 import { useApp } from '../context/AppContext';
 import { EPISODES, TRILHAS, TrilhaItem } from '../data/ministryContent';
+import { FadeInView } from '../components/SacredAtmosphere';
 
 const FILTERS: { key: 'all' | 'eles' | 'elas' | 'casal' | 'biblia'; label: string }[] = [
   { key: 'all', label: 'Todas' },
@@ -66,31 +67,40 @@ export const PalavraScreen: React.FC = () => {
           })}
         </ScrollView>
 
-        {/* Lista enxuta de trilhas */}
-        {visibleTrilhas.map(t => (
-          <Pressable
-            key={t.id}
-            onPress={() => setSelectedTrilha(t)}
-            style={[styles.trilhaItem, { borderBottomColor: colors.borderSubtle }]}
-          >
-            <Text style={[styles.trilhaBadge, { color: colors.brandPrimary }]}>{t.badge}</Text>
-            <Text style={[styles.trilhaTitle, { color: colors.textPrimary }]}>{t.title}</Text>
-            <Text numberOfLines={2} style={[styles.trilhaDesc, { color: colors.textSecondary }]}>
-              {t.description}
-            </Text>
+        {/* Cartões luminosos de trilhas */}
+        {visibleTrilhas.map((t, idx) => (
+          <FadeInView key={t.id} delay={idx * 70}>
+            <Pressable
+              onPress={() => setSelectedTrilha(t)}
+              style={[
+                styles.trilhaCard,
+                {
+                  backgroundColor: colors.bgSurface,
+                  borderColor: 'rgba(207, 165, 98, 0.32)',
+                },
+              ]}
+            >
+              <Text style={[styles.trilhaBadge, { color: colors.brandPrimary }]}>
+                ✦ {t.badge}
+              </Text>
+              <Text style={[styles.trilhaTitle, { color: colors.textPrimary }]}>{t.title}</Text>
+              <Text numberOfLines={2} style={[styles.trilhaDesc, { color: colors.textSecondary }]}>
+                {t.description}
+              </Text>
 
-            <View style={styles.footRow}>
-              <View style={[styles.progressTrack, { backgroundColor: colors.borderSubtle }]}>
-                <View
-                  style={[
-                    styles.progressFill,
-                    { backgroundColor: colors.brandPrimary, width: `${t.progress}%` },
-                  ]}
-                />
+              <View style={styles.footRow}>
+                <View style={[styles.progressTrack, { backgroundColor: colors.bgWarm }]}>
+                  <View
+                    style={[
+                      styles.progressFill,
+                      { backgroundColor: colors.brandGold, width: `${t.progress}%` },
+                    ]}
+                  />
+                </View>
+                <Text style={[styles.pctText, { color: colors.brandPrimary }]}>{t.progress}%</Text>
               </View>
-              <Text style={[styles.pctText, { color: colors.textMuted }]}>{t.progress}%</Text>
-            </View>
-          </Pressable>
+            </Pressable>
+          </FadeInView>
         ))}
 
         {/* Botão limpo Oração SOS */}
@@ -161,7 +171,17 @@ const styles = StyleSheet.create({
   tabsRow: { borderBottomWidth: 1, marginBottom: 14 },
   tabItem: { paddingBottom: 11, marginRight: 20 },
   tabText: { fontFamily: FONTS.uiSemi, fontSize: 13 },
-  trilhaItem: { paddingVertical: 18, borderBottomWidth: 1 },
+  trilhaCard: {
+    padding: 18,
+    borderRadius: 18,
+    borderWidth: 1,
+    marginBottom: 12,
+    shadowColor: '#231A14',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.055,
+    shadowRadius: 14,
+    elevation: 2,
+  },
   trilhaBadge: { fontFamily: FONTS.uiSemi, fontSize: 11, marginBottom: 4 },
   trilhaTitle: { fontFamily: FONTS.display, fontSize: 22, lineHeight: 26, marginBottom: 5 },
   trilhaDesc: { fontFamily: FONTS.uiRegular, fontSize: 13, lineHeight: 19, marginBottom: 12 },

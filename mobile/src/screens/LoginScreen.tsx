@@ -13,10 +13,12 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../theme/ThemeContext';
 import { FONTS, RADII } from '../theme/tokens';
 import { useApp } from '../context/AppContext';
 import { BrandLogo } from '../components/BrandLogo';
+import { FloatingLightParticles, SacredHalo } from '../components/SacredAtmosphere';
 import {
   apiForgotPassword,
   apiLogin,
@@ -216,14 +218,18 @@ export const LoginScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Logo Carta Aberta */}
-          <View style={styles.brandBlock}>
-            <BrandLogo size={70} variant="dark" />
-            <Text style={[styles.brandTitle, { color: colors.textPrimary }]}>CARTA ABERTA</Text>
-            <Text style={[styles.scriptSub, { color: colors.brandPrimary }]}>
-              Deus nosso centro ♥
-            </Text>
-          </View>
+          {/* Cabeçalho Sagrado com Brilho Dourado e Partículas de Luz */}
+          <LinearGradient
+            colors={['#131720', '#231D16', '#332416']}
+            style={styles.brandHero}
+          >
+            <SacredHalo size={190} color="#E5C07B" style={{ top: -50 }} />
+            <FloatingLightParticles color="#F2D79B" />
+            <BrandLogo size={68} variant="dark" />
+            <Text style={styles.brandTitle}>CARTA ABERTA</Text>
+            <Text style={styles.scriptSub}>Deus nosso centro ♥</Text>
+            <Text style={styles.heroVerse}>“O cordão de três dobras não se rebenta.” · Ec 4:12</Text>
+          </LinearGradient>
 
           {/* Abas Entrar | Criar login (quando não está em Esqueci/Reset) */}
           {(mode === 'login' || mode === 'signup') && (
@@ -671,14 +677,30 @@ const styles = StyleSheet.create({
     paddingVertical: 28,
     justifyContent: 'center',
   },
-  brandBlock: { alignItems: 'center', marginBottom: 24 },
+  brandHero: {
+    alignItems: 'center',
+    borderRadius: 24,
+    paddingVertical: 26,
+    paddingHorizontal: 20,
+    marginBottom: 22,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(229, 192, 123, 0.35)',
+  },
   brandTitle: {
     fontFamily: FONTS.display,
     fontSize: 27,
-    letterSpacing: 3.2,
+    letterSpacing: 3.4,
+    color: '#FAF4EB',
     marginTop: 12,
   },
-  scriptSub: { fontFamily: FONTS.script, fontSize: 22, marginTop: 2 },
+  scriptSub: { fontFamily: FONTS.script, fontSize: 23, color: '#DFB97B', marginTop: 2 },
+  heroVerse: {
+    fontFamily: FONTS.displayItalic,
+    fontSize: 14.5,
+    color: 'rgba(243, 238, 230, 0.78)',
+    marginTop: 6,
+  },
   tabsRow: { flexDirection: 'row', borderBottomWidth: 1, marginBottom: 18, gap: 24 },
   tabBtn: { paddingBottom: 10 },
   tabText: { fontFamily: FONTS.uiSemi, fontSize: 14 },

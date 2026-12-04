@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Image,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -9,18 +10,20 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../theme/ThemeContext';
 import { FONTS, RADII } from '../theme/tokens';
 import { useApp } from '../context/AppContext';
-import { EPISODES, EpisodeItem, SERIES_CATALOG, SeriesKey } from '../data/ministryContent';
+import { EpisodeItem, SERIES_CATALOG, SeriesKey } from '../data/ministryContent';
 import { sortEpisodesChronologically } from '../services/youtubeService';
+import { FadeInView } from '../components/SacredAtmosphere';
 
 type ViewMode = 'chronological' | 'series';
 type SortDirection = 'newest' | 'oldest';
 
 export const CastScreen: React.FC = () => {
   const { colors } = useTheme();
-  const { openEpisode, toggleVigiliaReminder, vigiliaReminded } = useApp();
+  const { channelEpisodes, openEpisode, toggleVigiliaReminder, vigiliaReminded } = useApp();
 
   const [viewMode, setViewMode] = useState<ViewMode>('chronological');
   const [sortDir, setSortDir] = useState<SortDirection>('newest');
@@ -29,7 +32,7 @@ export const CastScreen: React.FC = () => {
 
   const filteredEpisodes = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const base = EPISODES.filter(ep => {
+    const base = channelEpisodes.filter(ep => {
       if (!q) return true;
       return (
         ep.title.toLowerCase().includes(q) ||
@@ -38,7 +41,7 @@ export const CastScreen: React.FC = () => {
       );
     });
     return sortEpisodesChronologically(base, sortDir);
-  }, [query, sortDir]);
+  }, [channelEpisodes, query, sortDir]);
 
   const groupedBySeries = useMemo(() => {
     return SERIES_CATALOG.map(series => ({
@@ -55,25 +58,25 @@ export const CastScreen: React.FC = () => {
     <Pressable
       key={ep.id}
       onPress={() => openEpisode(ep)}
-      style={[styles.epRow, { borderBottomColor: colors.borderSubtle }]}
+      style={[
+        styles.epCard,
+        {
+          backgroundColor: colors.bgSurface,
+          borderColor: 'rgba(207, 165, 98, 0.25)',
+        },
+      ]}
     >
-      <View
-        style={[
-          styles.epThumb,
-          {
-            backgroundColor: ep.isScheduled ? '#171A1F' : colors.bgWarm,
-            borderColor: colors.borderSubtle,
-          },
-        ]}
-      >
-        <Text
-          style={[
-            styles.epThumbCode,
-            { color: ep.isScheduled ? '#DFB97B' : colors.textPrimary },
-          ]}
-        >
-          {ep.code}
-        </Text>
+      <View style={styles.thumbWrap}>
+        {ep.thumbnailUrl ? (
+          <Image source={{ uri: ep.thumbnailUrl }} style={styles.thumbImg} resizeMode="cover" />
+        ) : (
+          <LinearGradient colors={['#161B24', '#332518']} style={styles.thumbGrad}>
+            <Text style={styles.thumbCode}>{ep.code}</Text>
+          </LinearGradient>
+        )}
+        <View style={styles.miniPlay}>
+          <Ionicons name="play" size={11} color="#16120D" style={{ marginLeft: 1 }} />
+        </View>
       </View>
 
       <View style={{ flex: 1 }}>
@@ -99,12 +102,6 @@ export const CastScreen: React.FC = () => {
           </Pressable>
         )}
       </View>
-
-      <Ionicons
-        name={ep.isScheduled ? 'time-outline' : 'play-circle-outline'}
-        size={26}
-        color={colors.textMuted}
-      />
     </Pressable>
   );
 
@@ -125,7 +122,7 @@ export const CastScreen: React.FC = () => {
           )}
         </View>
 
-        {/* Alternador limpo: Cronológico | Por Séries */}
+        {/* Alternador: Cronológico | Por Séries */}
         <View style={[styles.modeTabs, { borderBottomColor: colors.borderSubtle }]}>
           <Pressable
             onPress={() => setViewMode('chronological')}
@@ -168,13 +165,12 @@ export const CastScreen: React.FC = () => {
           </Pressable>
         </View>
 
-        {/* Busca enxuta */}
         <View style={[styles.searchBox, { backgroundColor: colors.bgWarm }]}>
           <Ionicons name="search-outline" size={16} color={colors.textMuted} />
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Buscar vídeo ou série..."
+            placeholder="Buscar vídeo do canal..."
             placeholderTextColor={colors.textMuted}
             style={[styles.searchInput, { color: colors.textPrimary }]}
           />
@@ -185,41 +181,37 @@ export const CastScreen: React.FC = () => {
           )}
         </View>
 
-        {viewMode === 'chronological' && filteredEpisodes.map(renderEpisodeRow)}
+        <FadeInView>
+          {viewMode === 'chronological' && filteredEpisodes.map(renderEpisodeRow)}
 
-        {viewMode === 'series' &&
-          groupedBySeries.map(({ series, items }) => {
-            const isCollapsed = !!collapsedSeries[series.key];
-            return (
-              <View key={series.key} style={styles.seriesBlock}>
-                <Pressable
-                  onPress={() => toggleSeriesCollapse(series.key)}
-                  style={[styles.seriesHead, { borderBottomColor: colors.borderSubtle }]}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.seriesTitle, { color: colors.textPrimary }]}>
-                      {series.title}
-                    </Text>
-                    <Text style={[styles.seriesSub, { color: colors.textMuted }]}>
-                      {items.length} {items.length === 1 ? 'vídeo' : 'vídeos'}
-                    </Text>
-                  </View>
-                  <Ionicons
-                    name={isCollapsed ? 'chevron-down' : 'chevron-up'}
-                    size={18}
-                    color={colors.textMuted}
-                  />
-                </Pressable>
-                {!isCollapsed && items.map(renderEpisodeRow)}
-              </View>
-            );
-          })}
-
-        {filteredEpisodes.length === 0 && (
-          <Text style={[styles.empty, { color: colors.textMuted }]}>
-            Nenhum vídeo encontrado.
-          </Text>
-        )}
+          {viewMode === 'series' &&
+            groupedBySeries.map(({ series, items }) => {
+              const isCollapsed = !!collapsedSeries[series.key];
+              return (
+                <View key={series.key} style={styles.seriesBlock}>
+                  <Pressable
+                    onPress={() => toggleSeriesCollapse(series.key)}
+                    style={[styles.seriesHead, { borderBottomColor: colors.borderSubtle }]}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.seriesTitle, { color: colors.textPrimary }]}>
+                        {series.title}
+                      </Text>
+                      <Text style={[styles.seriesSub, { color: colors.textMuted }]}>
+                        {items.length} {items.length === 1 ? 'vídeo' : 'vídeos'}
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name={isCollapsed ? 'chevron-down' : 'chevron-up'}
+                      size={18}
+                      color={colors.textMuted}
+                    />
+                  </Pressable>
+                  {!isCollapsed && items.map(renderEpisodeRow)}
+                </View>
+              );
+            })}
+        </FadeInView>
       </ScrollView>
     </SafeAreaView>
   );
@@ -227,7 +219,7 @@ export const CastScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  scroll: { paddingHorizontal: 24, paddingTop: 18, paddingBottom: 36 },
+  scroll: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 38 },
   topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -247,38 +239,57 @@ const styles = StyleSheet.create({
     borderRadius: RADII.md,
     paddingHorizontal: 13,
     paddingVertical: 10,
-    marginBottom: 10,
+    marginBottom: 14,
   },
   searchInput: { flex: 1, fontFamily: FONTS.uiRegular, fontSize: 13.5 },
-  seriesBlock: { marginTop: 14, marginBottom: 6 },
+  seriesBlock: { marginTop: 12, marginBottom: 8 },
   seriesHead: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingBottom: 9,
+    marginBottom: 10,
     borderBottomWidth: 1,
   },
   seriesTitle: { fontFamily: FONTS.display, fontSize: 21, lineHeight: 24 },
   seriesSub: { fontFamily: FONTS.uiRegular, fontSize: 11.5, marginTop: 2 },
-  epRow: {
+  epCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 13,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-  },
-  epThumb: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
+    gap: 12,
+    padding: 10,
+    borderRadius: 16,
     borderWidth: 1,
+    marginBottom: 10,
+    shadowColor: '#231A14',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  thumbWrap: {
+    width: 96,
+    height: 58,
+    borderRadius: 10,
+    overflow: 'hidden',
+    backgroundColor: '#151922',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  epThumbCode: { fontFamily: FONTS.display, fontSize: 14 },
-  epTitle: { fontFamily: FONTS.uiSemi, fontSize: 14, lineHeight: 19, marginBottom: 3 },
-  epSub: { fontFamily: FONTS.uiRegular, fontSize: 11.5 },
+  thumbImg: { width: '100%', height: '100%' },
+  thumbGrad: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
+  thumbCode: { fontFamily: FONTS.display, fontSize: 16, color: '#E5C07B' },
+  miniPlay: {
+    position: 'absolute',
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: 'rgba(231, 197, 130, 0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  epTitle: { fontFamily: FONTS.uiSemi, fontSize: 13.5, lineHeight: 18, marginBottom: 4 },
+  epSub: { fontFamily: FONTS.uiRegular, fontSize: 11 },
   remindInline: { marginTop: 5 },
   remindInlineText: { fontFamily: FONTS.uiSemi, fontSize: 11.5 },
-  empty: { fontFamily: FONTS.uiRegular, fontSize: 13.5, textAlign: 'center', marginTop: 30 },
 });

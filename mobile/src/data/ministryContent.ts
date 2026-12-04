@@ -71,6 +71,8 @@ export interface EpisodeItem {
   publishedAt: string;       // ISO YYYY-MM-DD para ordenação cronológica exata
   publishedLabel: string;    // Exibição amigável (ex.: "03 Dez 2026")
   scripture: string;
+  youtubeId?: string;
+  thumbnailUrl?: string;
   youtubeUrl: string;
   isScheduled?: boolean;
   chapters: EpisodeChapter[];

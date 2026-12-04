@@ -1,9 +1,9 @@
 import { EPISODES, EpisodeItem } from '../data/ministryContent';
+import { getApiBaseUrl } from './authService';
 
 // ============================================================================
 // SERVIÇO DE SINCRONIZAÇÃO DO CANAL @cartabertacast
-// Em produção, conecte ao Supabase (alimentado pelo Painel Rai & Lu) ou à
-// YouTube Data API v3. Enquanto offline/sem chave, usa o acervo local curado.
+// Puxa vídeos e capas HD reais do YouTube via /api/youtube/videos (sem hospedar mídia!)
 // ============================================================================
 
 export const CHANNEL_HANDLE = '@cartabertacast';
@@ -19,15 +19,22 @@ export function sortEpisodesChronologically(
   });
 }
 
-export async function fetchChannelEpisodes(apiEndpoint?: string): Promise<EpisodeItem[]> {
-  if (!apiEndpoint) {
-    return sortEpisodesChronologically(EPISODES, 'newest');
-  }
+export async function fetchChannelEpisodes(): Promise<EpisodeItem[]> {
   try {
-    const res = await fetch(apiEndpoint);
-    if (!res.ok) throw new Error('Falha ao sincronizar vídeos do canal');
-    const remote: EpisodeItem[] = await res.json();
-    return remote.length > 0 ? sortEpisodesChronologically(remote, 'newest') : EPISODES;
+    const res = await fetch(`${getApiBaseUrl()}/api/youtube/videos`);
+    if (!res.ok) throw new Error('Falha ao sincronizar YouTube');
+    const data = await res.json();
+    const liveVideos: EpisodeItem[] = Array.isArray(data?.videos) ? data.videos : [];
+    if (liveVideos.length === 0) {
+      return sortEpisodesChronologically(EPISODES, 'newest');
+    }
+
+    // Mescla os vídeos reais mais recentes do YouTube com o acervo histórico organizado (sem duplicar títulos)
+    const liveTitles = new Set(liveVideos.map(v => v.title.toLowerCase().slice(0, 28)));
+    const historical = EPISODES.filter(
+      ep => !liveTitles.has(ep.title.toLowerCase().slice(0, 28))
+    );
+    return sortEpisodesChronologically([...liveVideos, ...historical], 'newest');
   } catch {
     return sortEpisodesChronologically(EPISODES, 'newest');
   }

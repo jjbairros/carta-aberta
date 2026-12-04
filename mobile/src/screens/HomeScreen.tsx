@@ -10,12 +10,20 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../theme/ThemeContext';
 import { FONTS, RADII } from '../theme/tokens';
 import { useApp } from '../context/AppContext';
 import { BrandLogo } from '../components/BrandLogo';
-import { DEVOTIONALS_BY_PERSONA, EPISODES } from '../data/ministryContent';
+import {
+  FadeInView,
+  FloatingLightParticles,
+  SacredBookRayIcon,
+  SacredDivider,
+  SacredHalo,
+} from '../components/SacredAtmosphere';
+import { DEVOTIONALS_BY_PERSONA } from '../data/ministryContent';
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -29,6 +37,7 @@ export const HomeScreen: React.FC = () => {
     isHostsLiveNow,
     liveNowTitle,
     unreadNotificationsCount,
+    channelEpisodes,
     toggleVigiliaReminder,
     setProfileModalOpen,
     setDevotionalModalOpen,
@@ -37,7 +46,11 @@ export const HomeScreen: React.FC = () => {
   } = useApp();
 
   const dev = DEVOTIONALS_BY_PERSONA[persona];
-  const continueEp = EPISODES.find(e => e.id === 'ep-22') || EPISODES[0];
+  const featuredEp =
+    channelEpisodes.find(e => Boolean(e.thumbnailUrl)) ||
+    channelEpisodes.find(e => e.id === 'ep-22') ||
+    channelEpisodes[0];
+
   const greetingName = userName || dev.greetingName;
   const initials = greetingName
     .split(' ')
@@ -49,10 +62,10 @@ export const HomeScreen: React.FC = () => {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgCanvas }]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Cabeçalho limpo com Fotinha de Perfil no canto superior direito */}
+        {/* Cabeçalho luminoso com Fotinha de Perfil */}
         <View style={styles.header}>
           <View style={styles.brandRow}>
-            <BrandLogo size={32} variant="dark" />
+            <BrandLogo size={34} variant="dark" />
             <Pressable onPress={() => setProfileModalOpen(true)}>
               <Text style={[styles.scriptMini, { color: colors.brandPrimary }]}>
                 Deus nosso centro ♥
@@ -98,23 +111,25 @@ export const HomeScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* Convite discreto para completar sexo e WhatsApp (desaparece assim que salvar) */}
+        {/* Convite discreto para completar perfil */}
         {!profileCompleted && (
-          <Pressable
-            onPress={() => setProfileModalOpen(true)}
-            style={[
-              styles.completeStrip,
-              { backgroundColor: colors.bgWarm, borderColor: colors.borderSubtle },
-            ]}
-          >
-            <Text style={[styles.completeText, { color: colors.textPrimary }]}>
-              ✨ Complete seu perfil (foto, sexo e WhatsApp)
-            </Text>
-            <Ionicons name="chevron-forward" size={16} color={colors.brandPrimary} />
-          </Pressable>
+          <FadeInView delay={40}>
+            <Pressable
+              onPress={() => setProfileModalOpen(true)}
+              style={[
+                styles.completeStrip,
+                { backgroundColor: colors.bgSurface, borderColor: 'rgba(207, 165, 98, 0.45)' },
+              ]}
+            >
+              <Text style={[styles.completeText, { color: colors.textPrimary }]}>
+                ✨ Complete seu perfil (foto, sexo e WhatsApp)
+              </Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.brandPrimary} />
+            </Pressable>
+          </FadeInView>
         )}
 
-        {/* Faixa imediata quando estiver AO VIVO */}
+        {/* Faixa pulsante quando estiver AO VIVO */}
         {isHostsLiveNow && (
           <Pressable
             onPress={() => Linking.openURL('https://www.youtube.com/@cartabertacast/streams')}
@@ -135,92 +150,157 @@ export const HomeScreen: React.FC = () => {
           </Pressable>
         )}
 
-        {/* BLOCO 1: PALAVRA DE HOJE (Protagonista único, sem ruído) */}
-        <View style={styles.wordBlock}>
-          <Text style={[styles.kicker, { color: colors.brandPrimary }]}>
-            📖 PALAVRA DE HOJE · {dev.hostLabel.toUpperCase()}
-          </Text>
-          <Text style={[styles.heroTitle, { color: colors.textPrimary, fontSize: 31 * fontScale }]}>
-            {dev.title}
-          </Text>
+        {/* BLOCO 1: HERO SAGRADO "PALAVRA DE HOJE" COM BRILHO, HALO E PARTÍCULAS DE LUZ */}
+        <FadeInView delay={70}>
+          <Pressable onPress={() => setDevotionalModalOpen(true)}>
+            <LinearGradient
+              colors={['#141922', '#231D16', '#3A2A18']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.sacredHero}
+            >
+              <SacredHalo
+                size={230}
+                color="#E5C07B"
+                style={{ top: -70, alignSelf: 'center' }}
+              />
+              <FloatingLightParticles color="#F3D89B" />
 
-          <View style={[styles.goldRule, { backgroundColor: colors.brandGold }]} />
+              <View style={styles.heroTopRow}>
+                <SacredBookRayIcon size={40} color="#E9CA8A" />
+                <Text style={styles.heroKicker}>PALAVRA DE HOJE · {dev.hostLabel.toUpperCase()}</Text>
+              </View>
 
-          <Text style={[styles.heroVerse, { color: colors.textPrimary, fontSize: 20 * fontScale }]}>
-            {dev.verse}
-          </Text>
-          <Text style={[styles.verseRef, { color: colors.textSecondary }]}>{dev.verseRef}</Text>
+              <Text style={[styles.heroTitle, { fontSize: 30 * fontScale }]}>{dev.title}</Text>
 
-          <Pressable
-            onPress={() => setDevotionalModalOpen(true)}
-            style={[styles.primaryBtn, { backgroundColor: colors.textPrimary }]}
-          >
-            <Text style={[styles.primaryBtnText, { color: colors.bgCanvas }]}>
-              Abrir Palavra ✨
-            </Text>
+              <SacredDivider color="#E5C07B" marginVertical={14} />
+
+              <Text style={[styles.heroVerse, { fontSize: 19.5 * fontScale }]}>{dev.verse}</Text>
+              <Text style={styles.heroRef}>{dev.verseRef}</Text>
+
+              <View style={styles.heroCtaWrap}>
+                <LinearGradient
+                  colors={['#E7C582', '#C99B51']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.goldCta}
+                >
+                  <Text style={styles.goldCtaText}>Ler e Meditar ✨</Text>
+                </LinearGradient>
+              </View>
+            </LinearGradient>
           </Pressable>
-        </View>
+        </FadeInView>
 
-        <View style={[styles.hairline, { backgroundColor: colors.borderSubtle }]} />
-
-        {/* BLOCO 2: PRÓXIMA LIVE / VIGÍLIA (1 linha limpa) */}
-        <View style={styles.quietRow}>
-          <Pressable style={{ flex: 1 }} onPress={() => navigation.navigate('Altar')}>
-            <Text style={[styles.rowTitle, { color: colors.textPrimary }]}>
-              🕯️ Quarta Vigília · Sexta 03:00
-            </Text>
-            <Text style={[styles.rowSub, { color: colors.textSecondary }]}>
-              Lucas 4 · Quartas ao vivo às 12h
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={toggleVigiliaReminder}
+        {/* BLOCO 2: CARD SERENO QUARTA VIGÍLIA */}
+        <FadeInView delay={160}>
+          <View
             style={[
-              styles.remindBtn,
+              styles.vigiliaCard,
               {
-                borderColor: vigiliaReminded ? colors.brandPrimary : colors.borderStrong,
-                backgroundColor: vigiliaReminded ? colors.brandPrimarySoft : 'transparent',
+                backgroundColor: colors.bgSurface,
+                borderColor: 'rgba(207, 165, 98, 0.35)',
               },
             ]}
           >
-            <Text
+            <Pressable style={{ flex: 1 }} onPress={() => navigation.navigate('Altar')}>
+              <Text style={[styles.cardKicker, { color: colors.brandPrimary }]}>
+                🕯️ ORAÇÃO &amp; VIGÍLIA
+              </Text>
+              <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                Quarta Vigília · Sexta 03:00
+              </Text>
+              <Text style={[styles.cardSub, { color: colors.textSecondary }]}>
+                Lucas 4 · Quartas ao vivo às 12h
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={toggleVigiliaReminder}
               style={[
-                styles.remindBtnText,
-                { color: vigiliaReminded ? colors.brandPrimary : colors.textSecondary },
+                styles.remindBtn,
+                {
+                  borderColor: vigiliaReminded ? colors.brandPrimary : colors.borderStrong,
+                  backgroundColor: vigiliaReminded ? colors.brandPrimarySoft : 'transparent',
+                },
               ]}
             >
-              {vigiliaReminded ? '🔔 Ativo' : '🔔 Lembrar'}
-            </Text>
-          </Pressable>
-        </View>
-
-        <View style={[styles.hairline, { backgroundColor: colors.borderSubtle }]} />
-
-        {/* BLOCO 3: ÚLTIMO DO CAST (1 linha limpa) */}
-        <View style={styles.blockHead}>
-          <Text style={[styles.blockLabel, { color: colors.textSecondary }]}>🎙️ CONTINUAR NO CAST</Text>
-          <Pressable onPress={() => navigation.navigate('Cast')}>
-            <Text style={[styles.blockLink, { color: colors.brandPrimary }]}>Ver todos</Text>
-          </Pressable>
-        </View>
-
-        <Pressable onPress={() => openEpisode(continueEp)} style={styles.continueRow}>
-          <View style={[styles.minimalThumb, { backgroundColor: '#16191D' }]}>
-            <Text style={styles.thumbCode}>{continueEp.code}</Text>
+              <Text
+                style={[
+                  styles.remindBtnText,
+                  { color: vigiliaReminded ? colors.brandPrimary : colors.textSecondary },
+                ]}
+              >
+                {vigiliaReminded ? '🔔 Ativo' : '🔔 Lembrar'}
+              </Text>
+            </Pressable>
           </View>
-          <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={[styles.rowTitle, { color: colors.textPrimary }]}>
-              {continueEp.title}
+        </FadeInView>
+
+        {/* BLOCO 3: ÚLTIMO DO CANAL COM CAPA REAL DO YOUTUBE */}
+        <FadeInView delay={240}>
+          <View style={styles.sectionHead}>
+            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
+              🎙️ RECENTE NO CANAL
             </Text>
-            <View style={[styles.progressTrack, { backgroundColor: colors.borderSubtle }]}>
-              <View
-                style={[styles.progressFill, { backgroundColor: colors.brandPrimary, width: '42%' }]}
-              />
-            </View>
+            <Pressable onPress={() => navigation.navigate('Cast')}>
+              <Text style={[styles.sectionLink, { color: colors.brandPrimary }]}>Ver Cast →</Text>
+            </Pressable>
           </View>
-          <Ionicons name="play-circle-outline" size={30} color={colors.brandPrimary} />
-        </Pressable>
+
+          {featuredEp && (
+            <Pressable
+              onPress={() => openEpisode(featuredEp)}
+              style={[
+                styles.videoCard,
+                {
+                  backgroundColor: colors.bgSurface,
+                  borderColor: 'rgba(207, 165, 98, 0.32)',
+                },
+              ]}
+            >
+              <View style={styles.thumbStage}>
+                {featuredEp.thumbnailUrl ? (
+                  <Image
+                    source={{ uri: featuredEp.thumbnailUrl }}
+                    style={styles.thumbImg}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <LinearGradient
+                    colors={['#151A22', '#352617']}
+                    style={styles.thumbFallback}
+                  >
+                    <SacredHalo size={140} color="#DFB97B" />
+                    <Text style={styles.thumbFallbackCode}>{featuredEp.code}</Text>
+                  </LinearGradient>
+                )}
+
+                <LinearGradient
+                  colors={['rgba(16,18,21,0.08)', 'rgba(16,18,21,0.72)']}
+                  style={StyleSheet.absoluteFill}
+                />
+
+                <View style={styles.playOverlay}>
+                  <Ionicons name="play" size={22} color="#16120D" style={{ marginLeft: 2 }} />
+                </View>
+
+                <View style={styles.ytPill}>
+                  <Text style={styles.ytPillText}>YouTube · @cartabertacast</Text>
+                </View>
+              </View>
+
+              <View style={styles.videoCardBody}>
+                <Text numberOfLines={2} style={[styles.videoTitle, { color: colors.textPrimary }]}>
+                  {featuredEp.title}
+                </Text>
+                <Text style={[styles.cardSub, { color: colors.textMuted }]}>
+                  {featuredEp.publishedLabel} · {featuredEp.seriesLabel}
+                </Text>
+              </View>
+            </Pressable>
+          )}
+        </FadeInView>
       </ScrollView>
     </SafeAreaView>
   );
@@ -228,17 +308,17 @@ export const HomeScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  scroll: { paddingHorizontal: 24, paddingTop: 14, paddingBottom: 36 },
+  scroll: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 38 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 28,
+    marginBottom: 20,
   },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 11 },
   scriptMini: { fontFamily: FONTS.script, fontSize: 17, lineHeight: 18 },
   greeting: { fontFamily: FONTS.display, fontSize: 23, lineHeight: 25 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   iconBtn: {
     width: 38,
     height: 38,
@@ -254,10 +334,7 @@ const styles = StyleSheet.create({
     height: 7,
     borderRadius: 4,
   },
-  avatarBtn: {
-    marginLeft: 4,
-    position: 'relative',
-  },
+  avatarBtn: { marginLeft: 4, position: 'relative' },
   avatarThumb: {
     width: 36,
     height: 36,
@@ -274,11 +351,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarInitials: {
-    fontFamily: FONTS.display,
-    fontSize: 14,
-    color: '#DFB97B',
-  },
+  avatarInitials: { fontFamily: FONTS.display, fontSize: 14, color: '#DFB97B' },
   profileDot: {
     position: 'absolute',
     right: -1,
@@ -294,68 +367,161 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: RADII.md,
+    paddingVertical: 11,
+    borderRadius: RADII.lg,
     borderWidth: 1,
-    marginBottom: 20,
+    marginBottom: 16,
   },
-  completeText: {
-    fontFamily: FONTS.uiMedium,
-    fontSize: 12.5,
-  },
+  completeText: { fontFamily: FONTS.uiMedium, fontSize: 12.5 },
   liveStrip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 14,
     paddingVertical: 11,
-    borderRadius: RADII.md,
+    borderRadius: RADII.lg,
     borderWidth: 1,
-    marginBottom: 22,
+    marginBottom: 16,
   },
   liveKicker: { fontFamily: FONTS.uiBold, fontSize: 10, letterSpacing: 0.8 },
   liveTitle: { fontFamily: FONTS.uiSemi, fontSize: 13, marginTop: 2 },
-  wordBlock: { paddingVertical: 4 },
-  kicker: { fontFamily: FONTS.uiBold, fontSize: 10, letterSpacing: 1.3, marginBottom: 8 },
-  heroTitle: { fontFamily: FONTS.display, lineHeight: 36 },
-  goldRule: { width: 34, height: 1.5, marginVertical: 16, opacity: 0.75 },
-  heroVerse: { fontFamily: FONTS.displayItalic, lineHeight: 29 },
-  verseRef: { fontFamily: FONTS.uiMedium, fontSize: 12, marginTop: 8, marginBottom: 22 },
-  primaryBtn: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 22,
+  sacredHero: {
+    borderRadius: 24,
+    padding: 24,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(229, 192, 123, 0.35)',
+    marginBottom: 18,
+    shadowColor: '#2B1F11',
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.22,
+    shadowRadius: 24,
+    elevation: 6,
+  },
+  heroTopRow: { alignItems: 'center', marginBottom: 10 },
+  heroKicker: {
+    fontFamily: FONTS.uiBold,
+    fontSize: 9.5,
+    letterSpacing: 1.6,
+    color: '#E5C07B',
+    marginTop: 6,
+  },
+  heroTitle: {
+    fontFamily: FONTS.display,
+    color: '#FAF4EB',
+    textAlign: 'center',
+    lineHeight: 35,
+  },
+  heroVerse: {
+    fontFamily: FONTS.displayItalic,
+    color: '#F5EFE6',
+    textAlign: 'center',
+    lineHeight: 28,
+  },
+  heroRef: {
+    fontFamily: FONTS.uiMedium,
+    fontSize: 11.5,
+    color: '#DFB97B',
+    textAlign: 'center',
+    marginTop: 8,
+    marginBottom: 20,
+  },
+  heroCtaWrap: { alignItems: 'center' },
+  goldCta: {
+    paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: RADII.pill,
   },
-  primaryBtnText: { fontFamily: FONTS.uiSemi, fontSize: 13.5 },
-  hairline: { height: 1, marginVertical: 26 },
-  quietRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  rowTitle: { fontFamily: FONTS.uiSemi, fontSize: 14.5, lineHeight: 20 },
-  rowSub: { fontFamily: FONTS.uiRegular, fontSize: 12.5, marginTop: 2 },
+  goldCtaText: {
+    fontFamily: FONTS.uiBold,
+    fontSize: 13.5,
+    color: '#19130D',
+  },
+  vigiliaCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 16,
+    borderRadius: 18,
+    borderWidth: 1,
+    marginBottom: 22,
+    shadowColor: '#231A14',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    elevation: 2,
+  },
+  cardKicker: { fontFamily: FONTS.uiBold, fontSize: 9.5, letterSpacing: 1.1, marginBottom: 3 },
+  cardTitle: { fontFamily: FONTS.uiSemi, fontSize: 15 },
+  cardSub: { fontFamily: FONTS.uiRegular, fontSize: 12, marginTop: 2 },
   remindBtn: {
     paddingHorizontal: 13,
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderRadius: RADII.pill,
     borderWidth: 1,
   },
   remindBtnText: { fontFamily: FONTS.uiSemi, fontSize: 12 },
-  blockHead: {
+  sectionHead: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 12,
   },
-  blockLabel: { fontFamily: FONTS.uiBold, fontSize: 10.5, letterSpacing: 1.2 },
-  blockLink: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
-  continueRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  minimalThumb: {
-    width: 46,
-    height: 46,
-    borderRadius: 10,
+  sectionLabel: { fontFamily: FONTS.uiBold, fontSize: 10.5, letterSpacing: 1.2 },
+  sectionLink: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
+  videoCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    overflow: 'hidden',
+    shadowColor: '#231A14',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 3,
+  },
+  thumbStage: {
+    width: '100%',
+    height: 192,
+    backgroundColor: '#14171D',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  thumbImg: { width: '100%', height: '100%' },
+  thumbFallback: {
+    width: '100%',
+    height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  thumbCode: { color: '#DFB97B', fontFamily: FONTS.display, fontSize: 15 },
-  progressTrack: { height: 2.5, borderRadius: 2, marginTop: 9, overflow: 'hidden' },
-  progressFill: { height: '100%' },
+  thumbFallbackCode: {
+    fontFamily: FONTS.display,
+    fontSize: 34,
+    color: '#E5C07B',
+  },
+  playOverlay: {
+    position: 'absolute',
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: 'rgba(231, 197, 130, 0.94)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+  },
+  ytPill: {
+    position: 'absolute',
+    left: 12,
+    bottom: 12,
+    backgroundColor: 'rgba(16, 18, 21, 0.72)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADII.pill,
+  },
+  ytPillText: { fontFamily: FONTS.uiSemi, fontSize: 10.5, color: '#F3EEE6' },
+  videoCardBody: { padding: 15 },
+  videoTitle: { fontFamily: FONTS.uiSemi, fontSize: 15, lineHeight: 20, marginBottom: 4 },
 });

@@ -212,6 +212,124 @@ async function sendPasswordResetEmail({ to, name, resetUrl }) {
 }
 
 // ============================================================================
+// SINCRONIZAÇÃO AUTOMÁTICA DO YOUTUBE (@cartabertacast) — ZERO HOSPEDAGEM
+// Busca vídeos reais, títulos, datas e capas HD (i.ytimg.com) direto do YouTube
+// ============================================================================
+let youtubeCache = { fetchedAt: 0, channelId: process.env.YOUTUBE_CHANNEL_ID || '', videos: [] };
+
+function decodeXmlEntities(str) {
+  return String(str || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#x27;/g, "'");
+}
+
+function classifyYoutubeVideo(title) {
+  const t = title.toLowerCase();
+  if (t.includes('dele para eles') || t.includes('eles para ele') || t.includes('homem segundo')) {
+    return { type: 'eles', series: 'dele-para-eles', seriesLabel: 'Dele para Eles & Eles para Ele (Rai)', track: 'eles', badge: 'Dele para Eles' };
+  }
+  if (t.includes('dele para elas') || t.includes('elas para ele') || t.includes('submissão') || t.includes('submissao') || t.includes('religiosidade')) {
+    return { type: 'elas', series: 'dele-para-elas', seriesLabel: 'Dele para Elas & Elas para Ele (Lu)', track: 'elas', badge: 'Dele para Elas' };
+  }
+  if (t.includes('live') || t.includes('oração') || t.includes('oracao') || t.includes('vigília') || t.includes('vigilia') || t.includes('lucas ') || t.includes('madrugada')) {
+    return { type: 'live', series: 'lives-vigilia', seriesLabel: 'Lives de Oração & Quarta Vigília', track: 'vigilia', badge: 'Live de Oração' };
+  }
+  if (t.includes('casamento') || t.includes('altar') || t.includes('lar') || t.includes('pais & filhos') || t.includes('respeito')) {
+    return { type: 'podcast', series: 'casamento-lar', seriesLabel: 'Casamento, Família & Altar no Lar', track: 'casal', badge: 'Casais & Lar' };
+  }
+  return { type: 'podcast', series: 'podcast-t3', seriesLabel: 'Carta Aberta Cast — Episódios', track: 'casal', badge: 'Carta Aberta Cast' };
+}
+
+function formatDatePtBr(iso) {
+  try {
+    const d = new Date(iso);
+    const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    return `${String(d.getDate()).padStart(2, '0')} ${months[d.getMonth()]} ${d.getFullYear()}`;
+  } catch {
+    return '';
+  }
+}
+
+async function resolveChannelId() {
+  if (youtubeCache.channelId) return youtubeCache.channelId;
+  const res = await fetch('https://www.youtube.com/@cartabertacast', {
+    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; CartaAbertaApp/1.0)' },
+  });
+  const html = await res.text();
+  const m =
+    html.match(/"channelId":"(UC[a-zA-Z0-9_-]{22})"/) ||
+    html.match(/channel_id=(UC[a-zA-Z0-9_-]{22})/) ||
+    html.match(/<meta itemprop="identifier" content="(UC[a-zA-Z0-9_-]{22})"/);
+  if (m) {
+    youtubeCache.channelId = m[1];
+    return m[1];
+  }
+  return '';
+}
+
+app.get('/api/youtube/videos', async (_req, res) => {
+  const now = Date.now();
+  if (youtubeCache.videos.length > 0 && now - youtubeCache.fetchedAt < 15 * 60 * 1000) {
+    return res.json({ source: 'youtube_cache', channelId: youtubeCache.channelId, videos: youtubeCache.videos });
+  }
+  try {
+    const channelId = await resolveChannelId();
+    if (!channelId) {
+      return res.json({ source: 'unavailable', videos: [] });
+    }
+    const feedRes = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`);
+    const xml = await feedRes.text();
+    const entries = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)];
+    const videos = entries.map((match, idx) => {
+      const block = match[1];
+      const videoId = (block.match(/<yt:videoId>([^<]+)<\/yt:videoId>/) || [])[1] || '';
+      const rawTitle = (block.match(/<title>([^<]+)<\/title>/) || [])[1] || 'Carta Aberta Cast';
+      const title = decodeXmlEntities(rawTitle);
+      const published = (block.match(/<published>([^<]+)<\/published>/) || [])[1] || new Date().toISOString();
+      const cls = classifyYoutubeVideo(title);
+      const numMatch = title.match(/#(\d+)/);
+      return {
+        id: `yt-${videoId}`,
+        youtubeId: videoId,
+        code: numMatch ? `#${numMatch[1]}` : cls.type === 'live' ? 'LIVE' : cls.type === 'eles' ? 'ELES' : cls.type === 'elas' ? 'ELAS' : `#${idx + 1}`,
+        type: cls.type,
+        series: cls.series,
+        seriesLabel: cls.seriesLabel,
+        track: cls.track,
+        badge: cls.badge,
+        title,
+        host: cls.type === 'eles' ? 'Rai (Rainero)' : cls.type === 'elas' ? 'Lu (Luana)' : 'Rai & Lu',
+        duration: 'YouTube',
+        publishedAt: published.slice(0, 10),
+        publishedLabel: formatDatePtBr(published),
+        scripture: 'Canal @cartabertacast',
+        thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+        youtubeUrl: `https://www.youtube.com/watch?v=${videoId}`,
+        chapters: [{ label: '01. Assistir transmissão completa no YouTube', time: '00:00' }],
+        verses: [
+          {
+            ref: 'Eclesiastes 4:12 ARA',
+            text: '“O cordão de três dobras não se rebenta com facilidade.”',
+          },
+        ],
+      };
+    });
+
+    if (videos.length > 0) {
+      youtubeCache = { fetchedAt: now, channelId, videos };
+    }
+    return res.json({ source: 'youtube_live', channelId, videos });
+  } catch (err) {
+    console.error('Erro ao buscar feed do YouTube:', err.message);
+    return res.json({ source: 'fallback', videos: youtubeCache.videos || [] });
+  }
+});
+
+// ============================================================================
 // ROTAS DE STATUS & CONFIGURAÇÃO
 // ============================================================================
 app.get('/api/health', (_req, res) => {

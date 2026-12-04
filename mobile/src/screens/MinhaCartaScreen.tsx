@@ -13,6 +13,8 @@ import { useTheme } from '../theme/ThemeContext';
 import { FONTS, RADII } from '../theme/tokens';
 import { useApp } from '../context/AppContext';
 import { JournalNote } from '../data/ministryContent';
+import { LinearGradient } from 'expo-linear-gradient';
+import { FadeInView, FloatingLightParticles, SacredHalo } from '../components/SacredAtmosphere';
 
 const NOTE_TYPES: JournalNote['type'][] = ['Reflexão', 'Memória de Betel', 'Oração'];
 
@@ -33,14 +35,17 @@ export const MinhaCartaScreen: React.FC = () => {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgCanvas }]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <View style={styles.journalHero}>
-          <Text style={[styles.scriptTitle, { color: colors.brandPrimary }]}>
-            Deus nosso centro ♥
-          </Text>
-          <Text style={[styles.subText, { color: colors.textSecondary }]}>
-            Caderno Espiritual · Minha Carta ✉️
-          </Text>
-        </View>
+        <FadeInView>
+          <LinearGradient
+            colors={['#151922', '#261E16', '#342617']}
+            style={styles.journalHero}
+          >
+            <SacredHalo size={170} color="#E5C07B" style={{ top: -45 }} />
+            <FloatingLightParticles color="#F2D79B" />
+            <Text style={styles.scriptTitle}>Deus nosso centro ♥</Text>
+            <Text style={styles.subText}>Caderno Espiritual · Minha Carta ✉️</Text>
+          </LinearGradient>
+        </FadeInView>
 
         {/* Nova Anotação enxuta */}
         <View style={styles.composerWrap}>
@@ -176,9 +181,18 @@ export const MinhaCartaScreen: React.FC = () => {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { paddingHorizontal: 24, paddingTop: 18, paddingBottom: 40 },
-  journalHero: { alignItems: 'center', marginBottom: 20 },
-  scriptTitle: { fontFamily: FONTS.script, fontSize: 34, lineHeight: 38 },
-  subText: { fontFamily: FONTS.uiRegular, fontSize: 12.5, marginTop: 3 },
+  journalHero: {
+    alignItems: 'center',
+    borderRadius: 22,
+    paddingVertical: 24,
+    paddingHorizontal: 18,
+    marginBottom: 20,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(229, 192, 123, 0.35)',
+  },
+  scriptTitle: { fontFamily: FONTS.script, fontSize: 34, lineHeight: 38, color: '#F0CF8E' },
+  subText: { fontFamily: FONTS.uiRegular, fontSize: 12.5, color: 'rgba(243, 238, 230, 0.78)', marginTop: 4 },
   composerWrap: {},
   typeRow: { flexDirection: 'row', gap: 18, marginBottom: 10 },
   typeText: { fontSize: 12.5 },

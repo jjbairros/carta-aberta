@@ -10,9 +10,18 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../theme/ThemeContext';
 import { FONTS, RADII } from '../theme/tokens';
 import { useApp } from '../context/AppContext';
+import {
+  BreathingPrayerRing,
+  FadeInView,
+  FloatingLightParticles,
+  SacredDivider,
+  SacredHalo,
+  ThreefoldCordEmblem,
+} from '../components/SacredAtmosphere';
 
 type AltarTab = 'casal' | 'vigilia' | 'mural';
 
@@ -92,7 +101,6 @@ export const AltarScreen: React.FC = () => {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Text style={[styles.screenTitle, { color: colors.textPrimary }]}>🕯️ Altar</Text>
 
-        {/* Sub-abas limpas */}
         <View style={[styles.tabsRow, { borderBottomColor: colors.borderSubtle }]}>
           {(
             [
@@ -124,19 +132,21 @@ export const AltarScreen: React.FC = () => {
           })}
         </View>
 
-        {/* CASAL */}
+        {/* CASAL — CARTÃO LUMINOSO DO CORDÃO DE TRÊS DOBRAS */}
         {subTab === 'casal' && (
-          <View>
-            <View style={styles.mesaSection}>
-              <Text style={[styles.smallKicker, { color: colors.brandPrimary }]}>
-                PERGUNTA DA MESA · HOJE ✨
-              </Text>
-              <Text style={[styles.mesaQuote, { color: colors.textPrimary }]}>
+          <FadeInView>
+            <LinearGradient
+              colors={['#171C24', '#271F17', '#352617']}
+              style={styles.coupleHero}
+            >
+              <SacredHalo size={180} color="#E5C07B" style={{ top: -50, alignSelf: 'center' }} />
+              <FloatingLightParticles color="#F2D79B" />
+              <ThreefoldCordEmblem size={46} color="#E5C07B" />
+              <Text style={styles.coupleKicker}>CORDÃO DE TRÊS DOBRAS · PERGUNTA DA MESA</Text>
+              <Text style={styles.coupleQuote}>
                 “Em que área da nossa rotina posso te ouvir melhor esta semana?”
               </Text>
-            </View>
-
-            <View style={[styles.hairline, { backgroundColor: colors.borderSubtle }]} />
+            </LinearGradient>
 
             <View style={styles.rowBetween}>
               <Text style={[styles.blockLabel, { color: colors.textSecondary }]}>
@@ -150,7 +160,12 @@ export const AltarScreen: React.FC = () => {
             </View>
 
             {composerOpen && (
-              <View style={[styles.composerBox, { borderColor: colors.borderSubtle }]}>
+              <View
+                style={[
+                  styles.composerCard,
+                  { backgroundColor: colors.bgSurface, borderColor: 'rgba(207,165,98,0.35)' },
+                ]}
+              >
                 <TextInput
                   value={letterTitle}
                   onChangeText={setLetterTitle}
@@ -188,7 +203,10 @@ export const AltarScreen: React.FC = () => {
             {coupleLetters.map(l => (
               <View
                 key={l.id}
-                style={[styles.letterRow, { borderBottomColor: colors.borderSubtle }]}
+                style={[
+                  styles.letterCard,
+                  { backgroundColor: colors.bgSurface, borderColor: 'rgba(207, 165, 98, 0.28)' },
+                ]}
               >
                 <Text style={[styles.letterTitle, { color: colors.brandPrimary }]}>{l.title}</Text>
                 <Text style={[styles.letterBody, { color: colors.textPrimary }]}>{l.body}</Text>
@@ -197,32 +215,42 @@ export const AltarScreen: React.FC = () => {
                 </Text>
               </View>
             ))}
-          </View>
+          </FadeInView>
         )}
 
-        {/* QUARTA VIGÍLIA */}
+        {/* QUARTA VIGÍLIA — ANEL DE RESPIRAÇÃO DE PAZ + PARTÍCULAS DE LUZ */}
         {subTab === 'vigilia' && (
-          <View>
-            <View style={styles.timerSurface}>
-              <Text style={styles.timerKicker}>🕯️ QUARTA VIGÍLIA</Text>
-              <View style={styles.timerRing}>
+          <FadeInView>
+            <LinearGradient
+              colors={['#0E131B', '#18202B', '#281F16']}
+              style={styles.timerSurface}
+            >
+              <SacredHalo size={210} color="#DFB97B" style={{ top: 20 }} />
+              <FloatingLightParticles color="#F2D79B" />
+
+              <Text style={styles.timerKicker}>🕯️ QUARTA VIGÍLIA · PAZ EM DEUS</Text>
+              <Text style={styles.breathHint}>
+                {running ? 'Inspire a paz de Deus · Expire a ansiedade' : 'Separe este momento no secreto'}
+              </Text>
+
+              <BreathingPrayerRing active={running}>
                 <Text style={styles.timerDigits}>
                   {minsStr}:{secsStr}
                 </Text>
                 <Text style={styles.timerPhase}>{timerPhase}</Text>
-              </View>
+              </BreathingPrayerRing>
 
               <View style={styles.presetRow}>
                 {[10, 20, 30, 60].map(m => (
                   <Pressable
                     key={m}
                     onPress={() => handleSelectPreset(m)}
-                    style={[styles.presetBtn, presetMins === m && { borderColor: '#CFA562' }]}
+                    style={[styles.presetBtn, presetMins === m && { borderColor: '#E5C07B' }]}
                   >
                     <Text
                       style={[
                         styles.presetText,
-                        { color: presetMins === m ? '#DFB97B' : 'rgba(243,238,230,0.65)' },
+                        { color: presetMins === m ? '#F2D79B' : 'rgba(243,238,230,0.65)' },
                       ]}
                     >
                       {m} min
@@ -233,7 +261,7 @@ export const AltarScreen: React.FC = () => {
 
               <View style={styles.timerActions}>
                 <Pressable onPress={() => setRunning(prev => !prev)} style={styles.goldBtn}>
-                  <Text style={styles.goldBtnText}>{running ? 'Pausar' : '▶ Iniciar'}</Text>
+                  <Text style={styles.goldBtnText}>{running ? 'Pausar' : '▶ Iniciar Oração'}</Text>
                 </Pressable>
                 <Pressable
                   onPress={() => handleSelectPreset(presetMins)}
@@ -242,18 +270,24 @@ export const AltarScreen: React.FC = () => {
                   <Text style={styles.ghostLightText}>Reiniciar</Text>
                 </Pressable>
               </View>
-            </View>
+            </LinearGradient>
 
+            <SacredDivider color={colors.brandGold} marginVertical={16} />
             <Text style={[styles.agendaNote, { color: colors.textSecondary }]}>
               📅 Quartas às 12h · Sextas às 03h (Quarta Vigília)
             </Text>
-          </View>
+          </FadeInView>
         )}
 
         {/* INTERCESSÃO */}
         {subTab === 'mural' && (
-          <View>
-            <View style={[styles.composerBox, { borderColor: colors.borderSubtle }]}>
+          <FadeInView>
+            <View
+              style={[
+                styles.composerCard,
+                { backgroundColor: colors.bgSurface, borderColor: 'rgba(207, 165, 98, 0.3)' },
+              ]}
+            >
               <TextInput
                 value={prayerText}
                 onChangeText={setPrayerText}
@@ -287,7 +321,10 @@ export const AltarScreen: React.FC = () => {
             {prayerRequests.map(pr => (
               <View
                 key={pr.id}
-                style={[styles.prayerRow, { borderBottomColor: colors.borderSubtle }]}
+                style={[
+                  styles.letterCard,
+                  { backgroundColor: colors.bgSurface, borderColor: 'rgba(207, 165, 98, 0.25)' },
+                ]}
               >
                 <Text style={[styles.prayerAuthor, { color: colors.textPrimary }]}>{pr.author}</Text>
                 <Text style={[styles.prayerText, { color: colors.textSecondary }]}>{pr.text}</Text>
@@ -312,7 +349,7 @@ export const AltarScreen: React.FC = () => {
                 </Pressable>
               </View>
             ))}
-          </View>
+          </FadeInView>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -321,24 +358,44 @@ export const AltarScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  scroll: { paddingHorizontal: 24, paddingTop: 18, paddingBottom: 38 },
-  screenTitle: { fontFamily: FONTS.display, fontSize: 30, lineHeight: 34, marginBottom: 16 },
-  tabsRow: { flexDirection: 'row', borderBottomWidth: 1, marginBottom: 22, gap: 22 },
-  tabBtn: { paddingBottom: 11 },
+  scroll: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 38 },
+  screenTitle: { fontFamily: FONTS.display, fontSize: 30, lineHeight: 34, marginBottom: 14 },
+  tabsRow: { flexDirection: 'row', borderBottomWidth: 1, marginBottom: 20, gap: 22 },
+  tabBtn: { paddingBottom: 10 },
   tabText: { fontFamily: FONTS.uiSemi, fontSize: 13.5 },
-  mesaSection: { alignItems: 'center', paddingVertical: 6 },
-  smallKicker: { fontFamily: FONTS.uiBold, fontSize: 10, letterSpacing: 1.2, marginBottom: 10 },
-  mesaQuote: {
+  coupleHero: {
+    borderRadius: 22,
+    padding: 24,
+    alignItems: 'center',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(229, 192, 123, 0.35)',
+    marginBottom: 22,
+  },
+  coupleKicker: {
+    fontFamily: FONTS.uiBold,
+    fontSize: 9.5,
+    letterSpacing: 1.4,
+    color: '#E5C07B',
+    marginTop: 10,
+    marginBottom: 8,
+  },
+  coupleQuote: {
     fontFamily: FONTS.displayItalic,
     fontSize: 22,
+    color: '#FAF4EB',
     textAlign: 'center',
     lineHeight: 30,
   },
-  hairline: { height: 1, marginVertical: 24 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   blockLabel: { fontFamily: FONTS.uiBold, fontSize: 10.5, letterSpacing: 1.2 },
   linkText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
-  composerBox: { paddingVertical: 14, borderBottomWidth: 1, marginBottom: 14 },
+  composerCard: {
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 14,
+    marginBottom: 14,
+  },
   input: {
     borderRadius: RADII.md,
     paddingHorizontal: 13,
@@ -354,30 +411,32 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
   },
   primaryBtnText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
-  letterRow: { paddingVertical: 16, borderBottomWidth: 1 },
+  letterCard: {
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 16,
+    marginBottom: 12,
+    shadowColor: '#231A14',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
+  },
   letterTitle: { fontFamily: FONTS.script, fontSize: 24, marginBottom: 4 },
   letterBody: { fontFamily: FONTS.displaySemi, fontSize: 18, lineHeight: 24, marginBottom: 8 },
   metaMuted: { fontFamily: FONTS.uiRegular, fontSize: 11.5 },
   timerSurface: {
-    backgroundColor: '#13161B',
-    borderRadius: RADII.xl,
+    borderRadius: 24,
     paddingVertical: 26,
     paddingHorizontal: 20,
     alignItems: 'center',
-    marginBottom: 18,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(229, 192, 123, 0.35)',
   },
-  timerKicker: { fontFamily: FONTS.uiBold, fontSize: 10.5, color: '#CFA562', letterSpacing: 1.4 },
-  timerRing: {
-    width: 156,
-    height: 156,
-    borderRadius: 78,
-    borderWidth: 1.5,
-    borderColor: 'rgba(207,165,98,0.45)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: 18,
-  },
-  timerDigits: { fontFamily: FONTS.display, fontSize: 40, color: '#F3EEE6' },
+  timerKicker: { fontFamily: FONTS.uiBold, fontSize: 10.5, color: '#E5C07B', letterSpacing: 1.5 },
+  breathHint: { fontFamily: FONTS.displayItalic, fontSize: 16.5, color: 'rgba(243,238,230,0.82)', marginTop: 6 },
+  timerDigits: { fontFamily: FONTS.display, fontSize: 40, color: '#FAF4EB' },
   timerPhase: { fontFamily: FONTS.uiMedium, fontSize: 11.5, color: '#DFB97B', marginTop: 4 },
   presetRow: { flexDirection: 'row', gap: 8, marginBottom: 18 },
   presetBtn: {
@@ -385,27 +444,26 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: RADII.pill,
     borderWidth: 1,
-    borderColor: 'rgba(243,238,230,0.16)',
+    borderColor: 'rgba(243,238,230,0.18)',
   },
   presetText: { fontFamily: FONTS.uiMedium, fontSize: 12 },
   timerActions: { flexDirection: 'row', gap: 10 },
   goldBtn: {
-    backgroundColor: '#CFA562',
+    backgroundColor: '#DFB97B',
     paddingHorizontal: 20,
     paddingVertical: 11,
     borderRadius: RADII.pill,
   },
-  goldBtnText: { fontFamily: FONTS.uiSemi, fontSize: 13, color: '#14110D' },
+  goldBtnText: { fontFamily: FONTS.uiBold, fontSize: 13, color: '#14110D' },
   ghostLightBtn: {
     borderWidth: 1,
-    borderColor: 'rgba(243,238,230,0.22)',
+    borderColor: 'rgba(243,238,230,0.25)',
     paddingHorizontal: 18,
     paddingVertical: 11,
     borderRadius: RADII.pill,
   },
   ghostLightText: { fontFamily: FONTS.uiMedium, fontSize: 13, color: '#F3EEE6' },
   agendaNote: { fontFamily: FONTS.uiRegular, fontSize: 12.5, textAlign: 'center' },
-  prayerRow: { paddingVertical: 15, borderBottomWidth: 1 },
   prayerAuthor: { fontFamily: FONTS.uiSemi, fontSize: 13.5 },
   prayerText: { fontFamily: FONTS.uiRegular, fontSize: 13.5, lineHeight: 20, marginVertical: 7 },
   prayAction: {

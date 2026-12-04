@@ -10,6 +10,7 @@ import {
   MaritalStatusKey,
   ProfileUpdatePayload,
 } from '../services/authService';
+import { fetchChannelEpisodes } from '../services/youtubeService';
 import {
   AppNotification,
   CoupleLetter,
@@ -58,6 +59,7 @@ interface AppContextValue {
   activeBannerNotification: AppNotification | null;
   notificationsModalOpen: boolean;
   // Player state
+  channelEpisodes: EpisodeItem[];
   currentEpisode: EpisodeItem;
   isPlaying: boolean;
   playerMode: 'audio' | 'video';
@@ -156,6 +158,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     useState<AppNotification | null>(null);
   const [notificationsModalOpen, setNotificationsModalOpen] = useState<boolean>(false);
 
+  const [channelEpisodes, setChannelEpisodes] = useState<EpisodeItem[]>(EPISODES);
   const [currentEpisode, setCurrentEpisode] = useState<EpisodeItem>(EPISODES[0]);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [playerMode, setPlayerMode] = useState<'audio' | 'video'>('audio');
@@ -255,6 +258,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // Segue com estado inicial curado
       }
     })();
+    // Busca automaticamente vídeos reais + capas HD do canal @cartabertacast
+    fetchChannelEpisodes()
+      .then(list => {
+        if (list.length > 0) {
+          setChannelEpisodes(list);
+          setCurrentEpisode(prev => (prev.id === EPISODES[0].id ? list[0] : prev));
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const unreadNotificationsCount = notifications.filter(n => !n.read).length;
@@ -552,6 +564,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         notificationPrefs,
         activeBannerNotification,
         notificationsModalOpen,
+        channelEpisodes,
         currentEpisode,
         isPlaying,
         playerMode,
