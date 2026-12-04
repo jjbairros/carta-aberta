@@ -1,11 +1,31 @@
 import { Platform } from 'react-native';
 
+export type GenderKey = 'masculino' | 'feminino' | '';
+export type MaritalStatusKey = 'solteiro' | 'noivo' | 'casado' | '';
+
 export interface AuthUser {
   id: string;
   name: string;
   email: string;
   provider?: string;
+  avatarUrl?: string;
+  gender?: GenderKey;
+  maritalStatus?: MaritalStatusKey;
+  whatsapp?: string;
+  whatsappOptIn?: boolean;
+  city?: string;
+  profileCompleted?: boolean;
   createdAt?: string;
+}
+
+export interface ProfileUpdatePayload {
+  name?: string;
+  avatarUrl?: string;
+  gender?: GenderKey;
+  maritalStatus?: MaritalStatusKey;
+  whatsapp?: string;
+  whatsappOptIn?: boolean;
+  city?: string;
 }
 
 export interface AuthResponse {
@@ -31,7 +51,7 @@ export interface ProvidersStatus {
   };
 }
 
-const DEFAULT_VPS_ORIGIN = 'http://76.13.174.70';
+const DEFAULT_VPS_ORIGIN = 'https://cartaaberta.76.13.174.70.sslip.io';
 
 export function getApiBaseUrl(): string {
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -83,6 +103,17 @@ export async function apiLogin(payload: {
 export async function apiGetMe(token: string): Promise<{ user: AuthUser }> {
   return requestJson<{ user: AuthUser }>('/api/auth/me', {
     headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export async function apiUpdateProfile(
+  token: string,
+  payload: ProfileUpdatePayload
+): Promise<{ ok: boolean; user: AuthUser }> {
+  return requestJson<{ ok: boolean; user: AuthUser }>('/api/auth/profile', {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
   });
 }
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
@@ -35,11 +35,13 @@ import { PlayerModal } from './src/components/PlayerModal';
 import { SosPrayerModal } from './src/components/SosPrayerModal';
 import { NotificationsModal } from './src/components/NotificationsModal';
 import { LiveNotificationBanner } from './src/components/LiveNotificationBanner';
+import { ProfileModal } from './src/components/ProfileModal';
 import { FONTS } from './src/theme/tokens';
 
 const Tab = createBottomTabNavigator();
 
 const MainAppShell: React.FC = () => {
+  const { width } = useWindowDimensions();
   const { colors, isDark } = useTheme();
   const { showSplash, finishSplash, isAuthenticated, hasOnboarded } = useApp();
 
@@ -123,11 +125,12 @@ const MainAppShell: React.FC = () => {
       <PlayerModal />
       <SosPrayerModal />
       <NotificationsModal />
+      <ProfileModal />
     </>
   );
 
-  // No navegador desktop, centraliza automaticamente em proporção elegante de smartphone
-  if (Platform.OS === 'web') {
+  // No PC (largura >= 600px) exibe em moldura elegante; no celular fica 100% tela cheia!
+  if (Platform.OS === 'web' && width >= 600) {
     return (
       <View
         style={[

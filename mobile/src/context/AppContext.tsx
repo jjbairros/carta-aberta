@@ -2,7 +2,14 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
-import { apiGetMe, AuthUser } from '../services/authService';
+import {
+  apiGetMe,
+  apiUpdateProfile,
+  AuthUser,
+  GenderKey,
+  MaritalStatusKey,
+  ProfileUpdatePayload,
+} from '../services/authService';
 import {
   AppNotification,
   CoupleLetter,
@@ -25,6 +32,15 @@ interface AppContextValue {
   authToken: string | null;
   userName: string;
   userEmail: string;
+  userProvider: string;
+  userAvatarUrl: string;
+  userGender: GenderKey;
+  userMaritalStatus: MaritalStatusKey;
+  userWhatsapp: string;
+  userWhatsappOptIn: boolean;
+  userCity: string;
+  profileCompleted: boolean;
+  profileModalOpen: boolean;
   pendingResetToken: string | null;
   authNotice: string | null;
   hasOnboarded: boolean;
@@ -56,6 +72,8 @@ interface AppContextValue {
   replaySplash: () => void;
   loginWithAccount: (name: string, email: string) => void;
   completeAuthSession: (token: string, user: AuthUser) => void;
+  saveUserProfile: (payload: ProfileUpdatePayload) => Promise<void>;
+  setProfileModalOpen: (open: boolean) => void;
   setPendingResetToken: (token: string | null) => void;
   clearAuthNotice: () => void;
   logout: () => void;
@@ -94,6 +112,7 @@ const STORAGE_AUTH = '@carta_aberta:auth';
 const STORAGE_JWT = '@carta_aberta:jwt';
 const STORAGE_USER_NAME = '@carta_aberta:user_name';
 const STORAGE_USER_EMAIL = '@carta_aberta:user_email';
+const STORAGE_USER_PROFILE = '@carta_aberta:user_profile';
 const STORAGE_NOTES = '@carta_aberta:notes';
 const STORAGE_NOTIF_PREFS = '@carta_aberta:notif_prefs';
 
@@ -105,6 +124,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [userName, setUserName] = useState<string>('');
   const [userEmail, setUserEmail] = useState<string>('');
+  const [userProvider, setUserProvider] = useState<string>('email');
+  const [userAvatarUrl, setUserAvatarUrl] = useState<string>('');
+  const [userGender, setUserGender] = useState<GenderKey>('');
+  const [userMaritalStatus, setUserMaritalStatus] = useState<MaritalStatusKey>('');
+  const [userWhatsapp, setUserWhatsapp] = useState<string>('');
+  const [userWhatsappOptIn, setUserWhatsappOptIn] = useState<boolean>(true);
+  const [userCity, setUserCity] = useState<string>('');
+  const [profileModalOpen, setProfileModalOpen] = useState<boolean>(false);
   const [pendingResetToken, setPendingResetToken] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [persona, setPersonaState] = useState<PersonaKey>('casal');
@@ -153,10 +180,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const savedJwt = await AsyncStorage.getItem(STORAGE_JWT);
         const savedUserName = await AsyncStorage.getItem(STORAGE_USER_NAME);
         const savedUserEmail = await AsyncStorage.getItem(STORAGE_USER_EMAIL);
+        const savedProfileRaw = await AsyncStorage.getItem(STORAGE_USER_PROFILE);
 
         if (savedUserName) setUserName(savedUserName);
         if (savedUserEmail) setUserEmail(savedUserEmail);
-        if (savedJwt) setAuthToken(savedJwt);
+        if (savedProfileRaw) {
+          const p = JSON.parse(savedProfileRaw);
+          if (p.avatarUrl) setUserAvatarUrl(p.avatarUrl);
+          if (p.gender) setUserGender(p.gender);
+          if (p.maritalStatus) setUserMaritalStatus(p.maritalStatus);
+          if (p.whatsapp) setUserWhatsapp(p.whatsapp);
+          if (typeof p.whatsappOptIn === 'boolean') setUserWhatsappOptIn(p.whatsappOptIn);
+          if (p.city) setUserCity(p.city);
+          if (p.provider) setUserProvider(p.provider);
+        }
+        if (savedJwt) {
+          setAuthToken(savedJwt);
+          // Sincroniza silenciosamente foto e dados do servidor
+          apiGetMe(savedJwt)
+            .then(({ user }) => hydrateUserFields(user))
+            .catch(() => {});
+        }
         if (savedAuth === 'true') setIsAuthenticated(true);
 
         // Detectar links de recadastro de senha (?reset_token=...) ou retorno OAuth (?oauth_token=...)
@@ -175,14 +219,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             try {
               const { user } = await apiGetMe(oauthToken);
               setAuthToken(oauthToken);
-              setUserName(user.name);
-              setUserEmail(user.email);
+              hydrateUserFields(user);
               setIsAuthenticated(true);
               setShowSplash(false);
               AsyncStorage.setItem(STORAGE_JWT, oauthToken).catch(() => {});
               AsyncStorage.setItem(STORAGE_AUTH, 'true').catch(() => {});
-              AsyncStorage.setItem(STORAGE_USER_NAME, user.name).catch(() => {});
-              AsyncStorage.setItem(STORAGE_USER_EMAIL, user.email).catch(() => {});
             } catch {
               setAuthNotice('Não foi possível concluir o login social. Tente novamente.');
             }
@@ -235,18 +276,72 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   };
 
+  const hydrateUserFields = (user: AuthUser) => {
+    if (user.name) setUserName(user.name);
+    if (user.email) setUserEmail(user.email);
+    if (user.provider) setUserProvider(user.provider);
+    if (typeof user.avatarUrl === 'string') setUserAvatarUrl(user.avatarUrl);
+    if (typeof user.gender === 'string') setUserGender(user.gender);
+    if (typeof user.maritalStatus === 'string') setUserMaritalStatus(user.maritalStatus);
+    if (typeof user.whatsapp === 'string') setUserWhatsapp(user.whatsapp);
+    if (typeof user.whatsappOptIn === 'boolean') setUserWhatsappOptIn(user.whatsappOptIn);
+    if (typeof user.city === 'string') setUserCity(user.city);
+
+    // Se o usuário já informou o sexo e não escolheu manualmente "casal", alinha a trilha
+    if (user.gender === 'feminino' && user.maritalStatus !== 'casado') {
+      setPersonaState('elas');
+    } else if (user.gender === 'masculino' && user.maritalStatus !== 'casado') {
+      setPersonaState('eles');
+    }
+
+    AsyncStorage.setItem(STORAGE_USER_NAME, user.name || '').catch(() => {});
+    AsyncStorage.setItem(STORAGE_USER_EMAIL, user.email || '').catch(() => {});
+    AsyncStorage.setItem(
+      STORAGE_USER_PROFILE,
+      JSON.stringify({
+        avatarUrl: user.avatarUrl || '',
+        gender: user.gender || '',
+        maritalStatus: user.maritalStatus || '',
+        whatsapp: user.whatsapp || '',
+        whatsappOptIn: Boolean(user.whatsappOptIn),
+        city: user.city || '',
+        provider: user.provider || 'email',
+      })
+    ).catch(() => {});
+  };
+
   const completeAuthSession = (token: string, user: AuthUser) => {
     setAuthToken(token);
-    setUserName(user.name);
-    setUserEmail(user.email);
+    hydrateUserFields(user);
     setIsAuthenticated(true);
     setAuthNotice(null);
     AsyncStorage.setItem(STORAGE_JWT, token).catch(() => {});
     AsyncStorage.setItem(STORAGE_AUTH, 'true').catch(() => {});
-    AsyncStorage.setItem(STORAGE_USER_NAME, user.name).catch(() => {});
-    AsyncStorage.setItem(STORAGE_USER_EMAIL, user.email).catch(() => {});
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   };
+
+  const saveUserProfile = async (payload: ProfileUpdatePayload) => {
+    if (authToken) {
+      const { user } = await apiUpdateProfile(authToken, payload);
+      hydrateUserFields(user);
+    } else {
+      hydrateUserFields({
+        id: 'local',
+        name: payload.name ?? userName,
+        email: userEmail,
+        provider: userProvider,
+        avatarUrl: payload.avatarUrl ?? userAvatarUrl,
+        gender: payload.gender ?? userGender,
+        maritalStatus: payload.maritalStatus ?? userMaritalStatus,
+        whatsapp: payload.whatsapp ?? userWhatsapp,
+        whatsappOptIn: payload.whatsappOptIn ?? userWhatsappOptIn,
+        city: payload.city ?? userCity,
+      });
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+
+  const profileCompleted = Boolean(userGender && userWhatsapp);
 
   const clearAuthNotice = () => setAuthNotice(null);
 
@@ -433,6 +528,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         authToken,
         userName,
         userEmail,
+        userProvider,
+        userAvatarUrl,
+        userGender,
+        userMaritalStatus,
+        userWhatsapp,
+        userWhatsappOptIn,
+        userCity,
+        profileCompleted,
+        profileModalOpen,
         pendingResetToken,
         authNotice,
         hasOnboarded,
@@ -460,6 +564,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         replaySplash,
         loginWithAccount,
         completeAuthSession,
+        saveUserProfile,
+        setProfileModalOpen,
         setPendingResetToken,
         clearAuthNotice,
         logout,

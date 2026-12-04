@@ -10,6 +10,12 @@ create extension if not exists "pgcrypto";
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null,
+  avatar_url text,
+  gender text check (gender in ('masculino', 'feminino')),
+  marital_status text check (marital_status in ('solteiro', 'noivo', 'casado')),
+  whatsapp text,
+  whatsapp_opt_in boolean not null default true,
+  city text,
   persona text not null default 'casal' check (persona in ('eles', 'elas', 'casal')),
   role text not null default 'member' check (role in ('member', 'admin')),
   theme_preference text not null default 'auto' check (theme_preference in ('light', 'dark', 'auto')),

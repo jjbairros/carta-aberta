@@ -15,7 +15,7 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'auth-store.json');
 
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '4mb' }));
 
 // ============================================================================
 // PERSISTÊNCIA SEGURA (JSON ATÔMICO EM DISCO)
@@ -110,6 +110,13 @@ function sanitizeUser(u) {
     name: u.name,
     email: u.email,
     provider: u.provider || 'email',
+    avatarUrl: u.avatarUrl || '',
+    gender: u.gender || '',
+    maritalStatus: u.maritalStatus || '',
+    whatsapp: u.whatsapp || '',
+    whatsappOptIn: Boolean(u.whatsappOptIn),
+    city: u.city || '',
+    profileCompleted: Boolean(u.gender && u.whatsapp),
     createdAt: u.createdAt,
   };
 }
@@ -251,6 +258,12 @@ app.post('/api/auth/register', (req, res) => {
     email,
     passwordHash: hashPassword(password),
     provider: 'email',
+    avatarUrl: '',
+    gender: '',
+    maritalStatus: '',
+    whatsapp: '',
+    whatsappOptIn: true,
+    city: '',
     createdAt: new Date().toISOString(),
   };
 
@@ -296,6 +309,49 @@ app.get('/api/auth/me', (req, res) => {
   if (!user) return res.status(404).json({ error: 'Usuário não encontrado.' });
 
   return res.json({ user: sanitizeUser(user) });
+});
+
+// ============================================================================
+// ATUALIZAR PERFIL DO USUÁRIO (FOTO, NOME, SEXO, WHATSAPP, ESTADO CIVIL, CIDADE)
+// ============================================================================
+app.put('/api/auth/profile', (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+  const payload = verifyJwt(token);
+  if (!payload) return res.status(401).json({ error: 'Sessão inválida ou expirada.' });
+
+  const store = readStore();
+  const user = store.users.find(u => u.id === payload.sub);
+  if (!user) return res.status(404).json({ error: 'Usuário não encontrado.' });
+
+  const body = req.body || {};
+  if (typeof body.name === 'string' && body.name.trim().length >= 2) {
+    user.name = body.name.trim();
+  }
+  if (typeof body.avatarUrl === 'string') {
+    if (body.avatarUrl.length <= 2_500_000) {
+      user.avatarUrl = body.avatarUrl.trim();
+    }
+  }
+  if (['masculino', 'feminino', ''].includes(body.gender)) {
+    user.gender = body.gender;
+  }
+  if (['solteiro', 'noivo', 'casado', ''].includes(body.maritalStatus)) {
+    user.maritalStatus = body.maritalStatus;
+  }
+  if (typeof body.whatsapp === 'string') {
+    user.whatsapp = body.whatsapp.trim().slice(0, 32);
+  }
+  if (typeof body.whatsappOptIn === 'boolean') {
+    user.whatsappOptIn = body.whatsappOptIn;
+  }
+  if (typeof body.city === 'string') {
+    user.city = body.city.trim().slice(0, 80);
+  }
+  user.updatedAt = new Date().toISOString();
+
+  writeStore(store);
+  return res.json({ ok: true, user: sanitizeUser(user) });
 });
 
 // ============================================================================
@@ -395,7 +451,7 @@ app.post('/api/auth/reset-password', (req, res) => {
 // ============================================================================
 // LOGIN VIA REDE SOCIAL (OAUTH 2.0 — GOOGLE, FACEBOOK E APPLE)
 // ============================================================================
-function upsertSocialUser({ name, email, provider }) {
+function upsertSocialUser({ name, email, provider, avatarUrl }) {
   const store = readStore();
   const cleanEmail = email.toLowerCase();
   let user = store.users.find(u => u.email === cleanEmail);
@@ -406,9 +462,18 @@ function upsertSocialUser({ name, email, provider }) {
       email: cleanEmail,
       passwordHash: null,
       provider,
+      avatarUrl: avatarUrl || '',
+      gender: '',
+      maritalStatus: '',
+      whatsapp: '',
+      whatsappOptIn: true,
+      city: '',
       createdAt: new Date().toISOString(),
     };
     store.users.push(user);
+    writeStore(store);
+  } else if (avatarUrl && !user.avatarUrl) {
+    user.avatarUrl = avatarUrl;
     writeStore(store);
   }
   return { user, token: signJwt({ sub: user.id, email: user.email, name: user.name }) };
@@ -454,6 +519,7 @@ app.get('/api/auth/oauth/google/callback', async (req, res) => {
       name: profile.name,
       email: profile.email,
       provider: 'google',
+      avatarUrl: profile.picture || '',
     });
     return res.redirect(`${APP_PUBLIC_URL}/?oauth_token=${encodeURIComponent(token)}`);
   } catch (err) {
@@ -488,11 +554,17 @@ app.get('/api/auth/oauth/facebook/callback', async (req, res) => {
     const tokenRes = await fetch(`https://graph.facebook.com/v19.0/oauth/access_token?${tokenParams}`);
     const tokenJson = await tokenRes.json();
     const userRes = await fetch(
-      `https://graph.facebook.com/me?fields=id,name,email&access_token=${encodeURIComponent(tokenJson.access_token)}`
+      `https://graph.facebook.com/me?fields=id,name,email,picture.type(large)&access_token=${encodeURIComponent(tokenJson.access_token)}`
     );
     const profile = await userRes.json();
     const email = profile.email || `${profile.id}@facebook.cartaaberta.app`;
-    const { token } = upsertSocialUser({ name: profile.name, email, provider: 'facebook' });
+    const fbAvatar = profile.picture?.data?.url || '';
+    const { token } = upsertSocialUser({
+      name: profile.name,
+      email,
+      provider: 'facebook',
+      avatarUrl: fbAvatar,
+    });
     return res.redirect(`${APP_PUBLIC_URL}/?oauth_token=${encodeURIComponent(token)}`);
   } catch (err) {
     console.error('Erro Facebook OAuth:', err);

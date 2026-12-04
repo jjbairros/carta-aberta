@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Image,
   Linking,
   Pressable,
   SafeAreaView,
@@ -22,12 +23,14 @@ export const HomeScreen: React.FC = () => {
   const {
     persona,
     userName,
+    userAvatarUrl,
+    profileCompleted,
     vigiliaReminded,
     isHostsLiveNow,
     liveNowTitle,
     unreadNotificationsCount,
     toggleVigiliaReminder,
-    reopenOnboarding,
+    setProfileModalOpen,
     setDevotionalModalOpen,
     setNotificationsModalOpen,
     openEpisode,
@@ -36,15 +39,21 @@ export const HomeScreen: React.FC = () => {
   const dev = DEVOTIONALS_BY_PERSONA[persona];
   const continueEp = EPISODES.find(e => e.id === 'ep-22') || EPISODES[0];
   const greetingName = userName || dev.greetingName;
+  const initials = greetingName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(w => w[0]?.toUpperCase())
+    .join('');
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgCanvas }]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Cabeçalho limpo */}
+        {/* Cabeçalho limpo com Fotinha de Perfil no canto superior direito */}
         <View style={styles.header}>
           <View style={styles.brandRow}>
             <BrandLogo size={32} variant="dark" />
-            <Pressable onPress={reopenOnboarding}>
+            <Pressable onPress={() => setProfileModalOpen(true)}>
               <Text style={[styles.scriptMini, { color: colors.brandPrimary }]}>
                 Deus nosso centro ♥
               </Text>
@@ -69,8 +78,41 @@ export const HomeScreen: React.FC = () => {
                 <View style={[styles.unreadDot, { backgroundColor: colors.liveRed }]} />
               )}
             </Pressable>
+
+            <Pressable
+              onPress={() => setProfileModalOpen(true)}
+              style={styles.avatarBtn}
+              accessibilityLabel="Abrir perfil e configurações"
+            >
+              {userAvatarUrl ? (
+                <Image source={{ uri: userAvatarUrl }} style={styles.avatarThumb} />
+              ) : (
+                <View style={[styles.avatarFallback, { borderColor: colors.brandGold }]}>
+                  <Text style={styles.avatarInitials}>{initials || 'CA'}</Text>
+                </View>
+              )}
+              {!profileCompleted && (
+                <View style={[styles.profileDot, { backgroundColor: colors.brandGold }]} />
+              )}
+            </Pressable>
           </View>
         </View>
+
+        {/* Convite discreto para completar sexo e WhatsApp (desaparece assim que salvar) */}
+        {!profileCompleted && (
+          <Pressable
+            onPress={() => setProfileModalOpen(true)}
+            style={[
+              styles.completeStrip,
+              { backgroundColor: colors.bgWarm, borderColor: colors.borderSubtle },
+            ]}
+          >
+            <Text style={[styles.completeText, { color: colors.textPrimary }]}>
+              ✨ Complete seu perfil (foto, sexo e WhatsApp)
+            </Text>
+            <Ionicons name="chevron-forward" size={16} color={colors.brandPrimary} />
+          </Pressable>
+        )}
 
         {/* Faixa imediata quando estiver AO VIVO */}
         {isHostsLiveNow && (
@@ -211,6 +253,55 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 4,
+  },
+  avatarBtn: {
+    marginLeft: 4,
+    position: 'relative',
+  },
+  avatarThumb: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: '#CFA562',
+  },
+  avatarFallback: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#16191D',
+    borderWidth: 1.2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarInitials: {
+    fontFamily: FONTS.display,
+    fontSize: 14,
+    color: '#DFB97B',
+  },
+  profileDot: {
+    position: 'absolute',
+    right: -1,
+    bottom: -1,
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: '#FBF8F3',
+  },
+  completeStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    marginBottom: 20,
+  },
+  completeText: {
+    fontFamily: FONTS.uiMedium,
+    fontSize: 12.5,
   },
   liveStrip: {
     flexDirection: 'row',
