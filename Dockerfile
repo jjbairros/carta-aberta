@@ -29,5 +29,8 @@ COPY admin/ /usr/share/nginx/html/admin/
 # Protótipo & Brandbook Visual (/prototype)
 COPY prototype/ /usr/share/nginx/html/prototype/
 
+# Páginas legais (Política de Privacidade e Termos de Uso)
+COPY legal/ /usr/share/nginx/html/
+
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

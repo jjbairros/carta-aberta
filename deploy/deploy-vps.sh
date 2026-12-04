@@ -31,6 +31,7 @@ sudo rm -rf "$WEB_ROOT"/*
 sudo cp -r "$REPO_DIR/mobile/dist/"* "$WEB_ROOT/"
 sudo cp -r "$REPO_DIR/admin" "$WEB_ROOT/admin"
 sudo cp -r "$REPO_DIR/prototype" "$WEB_ROOT/prototype"
+sudo cp -r "$REPO_DIR/legal/"* "$WEB_ROOT/"
 
 echo "==> 4. Recarregando Nginx..."
 sudo nginx -t && sudo systemctl reload nginx
