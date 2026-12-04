@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  Alert,
+  ActivityIndicator,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   SafeAreaView,
@@ -16,29 +17,192 @@ import { useTheme } from '../theme/ThemeContext';
 import { FONTS, RADII } from '../theme/tokens';
 import { useApp } from '../context/AppContext';
 import { BrandLogo } from '../components/BrandLogo';
+import {
+  apiForgotPassword,
+  apiLogin,
+  apiRegister,
+  apiResetPassword,
+  getSocialOAuthUrl,
+} from '../services/authService';
+
+type AuthViewMode = 'login' | 'signup' | 'forgot' | 'reset';
 
 export const LoginScreen: React.FC = () => {
   const { colors } = useTheme();
-  const { loginWithAccount } = useApp();
+  const {
+    pendingResetToken,
+    authNotice,
+    completeAuthSession,
+    loginWithAccount,
+    setPendingResetToken,
+    clearAuthNotice,
+  } = useApp();
 
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<AuthViewMode>(pendingResetToken ? 'reset' : 'login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleSubmit = () => {
-    if (!email.trim()) {
-      Alert.alert('Informe seu e-mail', 'Digite seu e-mail para continuar ou entre como visitante.');
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [previewResetUrl, setPreviewResetUrl] = useState<string | null>(null);
+  const [etherealUrl, setEtherealUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (pendingResetToken) {
+      setMode('reset');
+      setErrorMsg(null);
+      setSuccessMsg(null);
+    }
+  }, [pendingResetToken]);
+
+  useEffect(() => {
+    if (authNotice) {
+      setErrorMsg(authNotice);
+      clearAuthNotice();
+    }
+  }, [authNotice, clearAuthNotice]);
+
+  const switchMode = (next: AuthViewMode) => {
+    setMode(next);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setPreviewResetUrl(null);
+    setEtherealUrl(null);
+  };
+
+  const handleLogin = async () => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    if (!email.trim() || !password) {
+      setErrorMsg('Preencha seu e-mail e sua senha para entrar.');
       return;
     }
-    const displayName =
-      name.trim() ||
-      email
-        .split('@')[0]
-        .replace(/[._-]+/g, ' ')
-        .replace(/^\w/, c => c.toUpperCase());
-    loginWithAccount(displayName, email.trim());
+    setLoading(true);
+    try {
+      const res = await apiLogin({ email: email.trim(), password });
+      completeAuthSession(res.token, res.user);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Não foi possível entrar.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRegister = async () => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    if (name.trim().length < 2) {
+      setErrorMsg('Informe seu nome completo.');
+      return;
+    }
+    if (!email.trim()) {
+      setErrorMsg('Informe um e-mail válido.');
+      return;
+    }
+    if (password.length < 6) {
+      setErrorMsg('A senha precisa ter pelo menos 6 caracteres.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setErrorMsg('As senhas não coincidem. Verifique e tente novamente.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await apiRegister({ name: name.trim(), email: email.trim(), password });
+      completeAuthSession(res.token, res.user);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Não foi possível criar sua conta.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setPreviewResetUrl(null);
+    setEtherealUrl(null);
+
+    if (!email.trim()) {
+      setErrorMsg('Digite o e-mail cadastrado na sua conta.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await apiForgotPassword(email.trim());
+      setSuccessMsg(res.message);
+      if (res.previewResetUrl) setPreviewResetUrl(res.previewResetUrl);
+      if (res.etherealEmailPreview) setEtherealUrl(res.etherealEmailPreview);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Não foi possível enviar o link de recuperação.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    if (!pendingResetToken) {
+      setErrorMsg('Link de recuperação inválido. Solicite um novo.');
+      return;
+    }
+    if (password.length < 6) {
+      setErrorMsg('A nova senha precisa ter pelo menos 6 caracteres.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setErrorMsg('A confirmação da nova senha não coincide.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await apiResetPassword({ token: pendingResetToken, newPassword: password });
+      setPendingResetToken(null);
+      setPassword('');
+      setConfirmPassword('');
+      setMode('login');
+      setSuccessMsg(res.message);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Não foi possível atualizar sua senha.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOpenPreviewReset = () => {
+    if (!previewResetUrl) return;
+    try {
+      const parsed = new URL(previewResetUrl);
+      const token = parsed.searchParams.get('reset_token');
+      if (token) {
+        setPendingResetToken(token);
+        setPassword('');
+        setConfirmPassword('');
+        switchMode('reset');
+        return;
+      }
+    } catch {
+      // fallback abaixo
+    }
+    Linking.openURL(previewResetUrl).catch(() => {});
+  };
+
+  const handleSocialLogin = (provider: 'google' | 'facebook' | 'apple') => {
+    setErrorMsg(null);
+    const url = getSocialOAuthUrl(provider);
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.location.href = url;
+    } else {
+      Linking.openURL(url).catch(() => {
+        setErrorMsg('Não foi possível abrir o login social.');
+      });
+    }
   };
 
   return (
@@ -52,65 +216,158 @@ export const LoginScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Logo e assinatura Carta Aberta */}
+          {/* Logo Carta Aberta */}
           <View style={styles.brandBlock}>
-            <BrandLogo size={74} variant="dark" />
+            <BrandLogo size={70} variant="dark" />
             <Text style={[styles.brandTitle, { color: colors.textPrimary }]}>CARTA ABERTA</Text>
             <Text style={[styles.scriptSub, { color: colors.brandPrimary }]}>
               Deus nosso centro ♥
             </Text>
           </View>
 
-          {/* Alternador limpo: Entrar | Criar conta */}
-          <View style={[styles.tabsRow, { borderBottomColor: colors.borderSubtle }]}>
-            <Pressable
-              onPress={() => setMode('login')}
+          {/* Abas Entrar | Criar login (quando não está em Esqueci/Reset) */}
+          {(mode === 'login' || mode === 'signup') && (
+            <View style={[styles.tabsRow, { borderBottomColor: colors.borderSubtle }]}>
+              <Pressable
+                onPress={() => switchMode('login')}
+                style={[
+                  styles.tabBtn,
+                  mode === 'login' && {
+                    borderBottomColor: colors.brandPrimary,
+                    borderBottomWidth: 2,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.tabText,
+                    { color: mode === 'login' ? colors.textPrimary : colors.textMuted },
+                  ]}
+                >
+                  Entrar
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => switchMode('signup')}
+                style={[
+                  styles.tabBtn,
+                  mode === 'signup' && {
+                    borderBottomColor: colors.brandPrimary,
+                    borderBottomWidth: 2,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.tabText,
+                    { color: mode === 'signup' ? colors.textPrimary : colors.textMuted },
+                  ]}
+                >
+                  Criar login
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          {/* Mensagens de erro ou sucesso */}
+          {errorMsg && (
+            <View
               style={[
-                styles.tabBtn,
-                mode === 'login' && {
-                  borderBottomColor: colors.brandPrimary,
-                  borderBottomWidth: 2,
+                styles.feedbackBox,
+                { backgroundColor: colors.liveRedBg, borderColor: colors.liveRed },
+              ]}
+            >
+              <Text style={[styles.feedbackText, { color: colors.liveRed }]}>{errorMsg}</Text>
+            </View>
+          )}
+
+          {successMsg && (
+            <View
+              style={[
+                styles.feedbackBox,
+                {
+                  backgroundColor: colors.tracks.vigilia.bg,
+                  borderColor: colors.tracks.vigilia.fg,
                 },
               ]}
             >
-              <Text
+              <Text style={[styles.feedbackText, { color: colors.tracks.vigilia.fg }]}>
+                {successMsg}
+              </Text>
+            </View>
+          )}
+
+          {/* ==================== MODO 1: ENTRAR ==================== */}
+          {mode === 'login' && (
+            <View style={styles.form}>
+              <TextInput
+                value={email}
+                onChangeText={setEmail}
+                placeholder="Seu e-mail"
+                placeholderTextColor={colors.textMuted}
+                keyboardType="email-address"
+                autoCapitalize="none"
                 style={[
-                  styles.tabText,
-                  { color: mode === 'login' ? colors.textPrimary : colors.textMuted },
+                  styles.input,
+                  {
+                    backgroundColor: colors.bgSurface,
+                    borderColor: colors.borderSubtle,
+                    color: colors.textPrimary,
+                  },
+                ]}
+              />
+
+              <View
+                style={[
+                  styles.passwordWrap,
+                  { backgroundColor: colors.bgSurface, borderColor: colors.borderSubtle },
                 ]}
               >
-                Entrar
-              </Text>
-            </Pressable>
+                <TextInput
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="Sua senha"
+                  placeholderTextColor={colors.textMuted}
+                  secureTextEntry={!showPassword}
+                  style={[styles.passwordInput, { color: colors.textPrimary }]}
+                />
+                <Pressable onPress={() => setShowPassword(prev => !prev)} hitSlop={10}>
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={19}
+                    color={colors.textMuted}
+                  />
+                </Pressable>
+              </View>
 
-            <Pressable
-              onPress={() => setMode('signup')}
-              style={[
-                styles.tabBtn,
-                mode === 'signup' && {
-                  borderBottomColor: colors.brandPrimary,
-                  borderBottomWidth: 2,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.tabText,
-                  { color: mode === 'signup' ? colors.textPrimary : colors.textMuted },
-                ]}
+              <Pressable onPress={() => switchMode('forgot')} style={styles.forgotLink}>
+                <Text style={[styles.forgotLinkText, { color: colors.brandPrimary }]}>
+                  Esqueci minha senha
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={handleLogin}
+                disabled={loading}
+                style={[styles.primaryBtn, { backgroundColor: colors.textPrimary }]}
               >
-                Criar conta
-              </Text>
-            </Pressable>
-          </View>
+                {loading ? (
+                  <ActivityIndicator color={colors.bgCanvas} />
+                ) : (
+                  <Text style={[styles.primaryBtnText, { color: colors.bgCanvas }]}>Entrar ✨</Text>
+                )}
+              </Pressable>
+            </View>
+          )}
 
-          {/* Formulário enxuto */}
-          <View style={styles.form}>
-            {mode === 'signup' && (
+          {/* ==================== MODO 2: CRIAR LOGIN ==================== */}
+          {mode === 'signup' && (
+            <View style={styles.form}>
               <TextInput
                 value={name}
                 onChangeText={setName}
-                placeholder="Seu nome"
+                placeholder="Nome completo"
                 placeholderTextColor={colors.textMuted}
                 style={[
                   styles.input,
@@ -121,101 +378,285 @@ export const LoginScreen: React.FC = () => {
                   },
                 ]}
               />
-            )}
 
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              placeholder="Seu e-mail"
-              placeholderTextColor={colors.textMuted}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              style={[
-                styles.input,
-                {
-                  backgroundColor: colors.bgSurface,
-                  borderColor: colors.borderSubtle,
-                  color: colors.textPrimary,
-                },
-              ]}
-            />
-
-            <View
-              style={[
-                styles.passwordWrap,
-                {
-                  backgroundColor: colors.bgSurface,
-                  borderColor: colors.borderSubtle,
-                },
-              ]}
-            >
               <TextInput
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Sua senha"
+                value={email}
+                onChangeText={setEmail}
+                placeholder="Seu melhor e-mail"
+                placeholderTextColor={colors.textMuted}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: colors.bgSurface,
+                    borderColor: colors.borderSubtle,
+                    color: colors.textPrimary,
+                  },
+                ]}
+              />
+
+              <View
+                style={[
+                  styles.passwordWrap,
+                  { backgroundColor: colors.bgSurface, borderColor: colors.borderSubtle },
+                ]}
+              >
+                <TextInput
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="Crie uma senha (mín. 6 caracteres)"
+                  placeholderTextColor={colors.textMuted}
+                  secureTextEntry={!showPassword}
+                  style={[styles.passwordInput, { color: colors.textPrimary }]}
+                />
+                <Pressable onPress={() => setShowPassword(prev => !prev)} hitSlop={10}>
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={19}
+                    color={colors.textMuted}
+                  />
+                </Pressable>
+              </View>
+
+              <TextInput
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                placeholder="Confirme sua senha"
                 placeholderTextColor={colors.textMuted}
                 secureTextEntry={!showPassword}
-                style={[styles.passwordInput, { color: colors.textPrimary }]}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: colors.bgSurface,
+                    borderColor: colors.borderSubtle,
+                    color: colors.textPrimary,
+                  },
+                ]}
               />
-              <Pressable onPress={() => setShowPassword(prev => !prev)} hitSlop={10}>
-                <Ionicons
-                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                  size={19}
-                  color={colors.textMuted}
-                />
+
+              <Pressable
+                onPress={handleRegister}
+                disabled={loading}
+                style={[styles.primaryBtn, { backgroundColor: colors.textPrimary }]}
+              >
+                {loading ? (
+                  <ActivityIndicator color={colors.bgCanvas} />
+                ) : (
+                  <Text style={[styles.primaryBtnText, { color: colors.bgCanvas }]}>
+                    Criar minha conta ✨
+                  </Text>
+                )}
               </Pressable>
             </View>
+          )}
 
-            <Pressable
-              onPress={handleSubmit}
-              style={[styles.primaryBtn, { backgroundColor: colors.textPrimary }]}
-            >
-              <Text style={[styles.primaryBtnText, { color: colors.bgCanvas }]}>
-                {mode === 'login' ? 'Entrar ✨' : 'Criar minha conta ✨'}
+          {/* ==================== MODO 3: ESQUECI MINHA SENHA ==================== */}
+          {mode === 'forgot' && (
+            <View style={styles.form}>
+              <Text style={[styles.modeHeading, { color: colors.textPrimary }]}>
+                Recuperar senha ✉️
               </Text>
-            </Pressable>
-          </View>
+              <Text style={[styles.modeSub, { color: colors.textSecondary }]}>
+                Digite seu e-mail cadastrado e enviaremos um link seguro para você recadastrar sua
+                senha.
+              </Text>
 
-          {/* Divisor */}
-          <View style={styles.dividerRow}>
-            <View style={[styles.line, { backgroundColor: colors.borderSubtle }]} />
-            <Text style={[styles.dividerText, { color: colors.textMuted }]}>ou</Text>
-            <View style={[styles.line, { backgroundColor: colors.borderSubtle }]} />
-          </View>
+              <TextInput
+                value={email}
+                onChangeText={setEmail}
+                placeholder="Seu e-mail cadastrado"
+                placeholderTextColor={colors.textMuted}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: colors.bgSurface,
+                    borderColor: colors.borderSubtle,
+                    color: colors.textPrimary,
+                  },
+                ]}
+              />
 
-          {/* Acesso Rápido */}
-          <View style={styles.socialRow}>
-            <Pressable
-              onPress={() => loginWithAccount('Visitante', 'google@cartaaberta.app')}
-              style={[
-                styles.socialBtn,
-                { backgroundColor: colors.bgSurface, borderColor: colors.borderSubtle },
-              ]}
-            >
-              <Ionicons name="logo-google" size={17} color={colors.textPrimary} />
-              <Text style={[styles.socialText, { color: colors.textPrimary }]}>Google</Text>
-            </Pressable>
+              <Pressable
+                onPress={handleForgotPassword}
+                disabled={loading}
+                style={[styles.primaryBtn, { backgroundColor: colors.textPrimary }]}
+              >
+                {loading ? (
+                  <ActivityIndicator color={colors.bgCanvas} />
+                ) : (
+                  <Text style={[styles.primaryBtnText, { color: colors.bgCanvas }]}>
+                    Enviar link por e-mail ✉️
+                  </Text>
+                )}
+              </Pressable>
 
-            <Pressable
-              onPress={() => loginWithAccount('Visitante', 'apple@cartaaberta.app')}
-              style={[
-                styles.socialBtn,
-                { backgroundColor: colors.bgSurface, borderColor: colors.borderSubtle },
-              ]}
-            >
-              <Ionicons name="logo-apple" size={18} color={colors.textPrimary} />
-              <Text style={[styles.socialText, { color: colors.textPrimary }]}>Apple</Text>
-            </Pressable>
-          </View>
+              {previewResetUrl && (
+                <View style={[styles.previewCard, { backgroundColor: colors.bgWarm }]}>
+                  <Text style={[styles.previewTitle, { color: colors.brandPrimary }]}>
+                    Teste imediato do link de recadastro:
+                  </Text>
+                  <Pressable
+                    onPress={handleOpenPreviewReset}
+                    style={[styles.previewBtn, { backgroundColor: colors.brandPrimary }]}
+                  >
+                    <Text style={[styles.previewBtnText, { color: colors.onBrandPrimary }]}>
+                      Abrir tela de nova senha →
+                    </Text>
+                  </Pressable>
+                  {etherealUrl && (
+                    <Pressable
+                      onPress={() => Linking.openURL(etherealUrl)}
+                      style={{ marginTop: 8, alignItems: 'center' }}
+                    >
+                      <Text style={[styles.forgotLinkText, { color: colors.brandPrimary }]}>
+                        Ver e-mail HTML gerado (Ethereal) ↗
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
+              )}
 
-          <Pressable
-            onPress={() => loginWithAccount('', '')}
-            style={styles.guestBtn}
-          >
-            <Text style={[styles.guestText, { color: colors.brandPrimary }]}>
-              Entrar sem conta agora →
-            </Text>
-          </Pressable>
+              <Pressable onPress={() => switchMode('login')} style={styles.backToLogin}>
+                <Text style={[styles.forgotLinkText, { color: colors.textSecondary }]}>
+                  ← Voltar para o login
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          {/* ==================== MODO 4: RECADASTRAR NOVA SENHA ==================== */}
+          {mode === 'reset' && (
+            <View style={styles.form}>
+              <Text style={[styles.modeHeading, { color: colors.textPrimary }]}>
+                Nova senha 🔐
+              </Text>
+              <Text style={[styles.modeSub, { color: colors.textSecondary }]}>
+                Escolha uma nova senha para acessar sua conta do Carta Aberta.
+              </Text>
+
+              <View
+                style={[
+                  styles.passwordWrap,
+                  { backgroundColor: colors.bgSurface, borderColor: colors.borderSubtle },
+                ]}
+              >
+                <TextInput
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="Nova senha (mín. 6 caracteres)"
+                  placeholderTextColor={colors.textMuted}
+                  secureTextEntry={!showPassword}
+                  style={[styles.passwordInput, { color: colors.textPrimary }]}
+                />
+                <Pressable onPress={() => setShowPassword(prev => !prev)} hitSlop={10}>
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={19}
+                    color={colors.textMuted}
+                  />
+                </Pressable>
+              </View>
+
+              <TextInput
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                placeholder="Confirme a nova senha"
+                placeholderTextColor={colors.textMuted}
+                secureTextEntry={!showPassword}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: colors.bgSurface,
+                    borderColor: colors.borderSubtle,
+                    color: colors.textPrimary,
+                  },
+                ]}
+              />
+
+              <Pressable
+                onPress={handleResetPassword}
+                disabled={loading}
+                style={[styles.primaryBtn, { backgroundColor: colors.textPrimary }]}
+              >
+                {loading ? (
+                  <ActivityIndicator color={colors.bgCanvas} />
+                ) : (
+                  <Text style={[styles.primaryBtnText, { color: colors.bgCanvas }]}>
+                    Salvar nova senha ✓
+                  </Text>
+                )}
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  setPendingResetToken(null);
+                  switchMode('login');
+                }}
+                style={styles.backToLogin}
+              >
+                <Text style={[styles.forgotLinkText, { color: colors.textSecondary }]}>
+                  Cancelar e voltar ao login
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          {/* ==================== REDES SOCIAIS (ENTRAR / CRIAR) ==================== */}
+          {(mode === 'login' || mode === 'signup') && (
+            <>
+              <View style={styles.dividerRow}>
+                <View style={[styles.line, { backgroundColor: colors.borderSubtle }]} />
+                <Text style={[styles.dividerText, { color: colors.textMuted }]}>
+                  ou entrar com rede social
+                </Text>
+                <View style={[styles.line, { backgroundColor: colors.borderSubtle }]} />
+              </View>
+
+              <View style={styles.socialRow}>
+                <Pressable
+                  onPress={() => handleSocialLogin('google')}
+                  style={[
+                    styles.socialBtn,
+                    { backgroundColor: colors.bgSurface, borderColor: colors.borderSubtle },
+                  ]}
+                >
+                  <Ionicons name="logo-google" size={17} color={colors.textPrimary} />
+                  <Text style={[styles.socialText, { color: colors.textPrimary }]}>Google</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => handleSocialLogin('facebook')}
+                  style={[
+                    styles.socialBtn,
+                    { backgroundColor: colors.bgSurface, borderColor: colors.borderSubtle },
+                  ]}
+                >
+                  <Ionicons name="logo-facebook" size={18} color={colors.textPrimary} />
+                  <Text style={[styles.socialText, { color: colors.textPrimary }]}>Facebook</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => handleSocialLogin('apple')}
+                  style={[
+                    styles.socialBtn,
+                    { backgroundColor: colors.bgSurface, borderColor: colors.borderSubtle },
+                  ]}
+                >
+                  <Ionicons name="logo-apple" size={18} color={colors.textPrimary} />
+                  <Text style={[styles.socialText, { color: colors.textPrimary }]}>Apple</Text>
+                </Pressable>
+              </View>
+
+              <Pressable onPress={() => loginWithAccount('', '')} style={styles.guestBtn}>
+                <Text style={[styles.guestText, { color: colors.brandPrimary }]}>
+                  Continuar como visitante →
+                </Text>
+              </Pressable>
+            </>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -226,41 +667,31 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   container: {
     flexGrow: 1,
-    paddingHorizontal: 28,
-    paddingVertical: 32,
+    paddingHorizontal: 26,
+    paddingVertical: 28,
     justifyContent: 'center',
   },
-  brandBlock: {
-    alignItems: 'center',
-    marginBottom: 28,
-  },
+  brandBlock: { alignItems: 'center', marginBottom: 24 },
   brandTitle: {
     fontFamily: FONTS.display,
-    fontSize: 28,
+    fontSize: 27,
     letterSpacing: 3.2,
-    marginTop: 14,
+    marginTop: 12,
   },
-  scriptSub: {
-    fontFamily: FONTS.script,
-    fontSize: 22,
-    marginTop: 2,
+  scriptSub: { fontFamily: FONTS.script, fontSize: 22, marginTop: 2 },
+  tabsRow: { flexDirection: 'row', borderBottomWidth: 1, marginBottom: 18, gap: 24 },
+  tabBtn: { paddingBottom: 10 },
+  tabText: { fontFamily: FONTS.uiSemi, fontSize: 14 },
+  feedbackBox: {
+    borderWidth: 1,
+    borderRadius: RADII.md,
+    padding: 12,
+    marginBottom: 14,
   },
-  tabsRow: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-    marginBottom: 20,
-    gap: 24,
-  },
-  tabBtn: {
-    paddingBottom: 10,
-  },
-  tabText: {
-    fontFamily: FONTS.uiSemi,
-    fontSize: 14,
-  },
-  form: {
-    gap: 12,
-  },
+  feedbackText: { fontFamily: FONTS.uiMedium, fontSize: 12.5, lineHeight: 18 },
+  form: { gap: 11 },
+  modeHeading: { fontFamily: FONTS.display, fontSize: 27, marginBottom: 2 },
+  modeSub: { fontFamily: FONTS.uiRegular, fontSize: 13, lineHeight: 19, marginBottom: 6 },
   input: {
     borderWidth: 1,
     borderRadius: RADII.md,
@@ -276,61 +707,44 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  passwordInput: {
-    flex: 1,
-    paddingVertical: 13,
-    fontFamily: FONTS.uiRegular,
-    fontSize: 14,
-  },
+  passwordInput: { flex: 1, paddingVertical: 13, fontFamily: FONTS.uiRegular, fontSize: 14 },
+  forgotLink: { alignSelf: 'flex-end', paddingVertical: 2 },
+  forgotLinkText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
   primaryBtn: {
     marginTop: 6,
-    paddingVertical: 15,
+    paddingVertical: 14,
     borderRadius: RADII.pill,
     alignItems: 'center',
   },
-  primaryBtnText: {
-    fontFamily: FONTS.uiSemi,
-    fontSize: 14.5,
+  primaryBtnText: { fontFamily: FONTS.uiSemi, fontSize: 14.5 },
+  previewCard: {
+    borderRadius: RADII.md,
+    padding: 13,
+    marginTop: 6,
   },
-  dividerRow: {
-    flexDirection: 'row',
+  previewTitle: { fontFamily: FONTS.uiBold, fontSize: 11.5, marginBottom: 8, textAlign: 'center' },
+  previewBtn: {
+    paddingVertical: 10,
+    borderRadius: RADII.pill,
     alignItems: 'center',
-    gap: 12,
-    marginVertical: 20,
   },
-  line: {
-    flex: 1,
-    height: 1,
-  },
-  dividerText: {
-    fontFamily: FONTS.uiMedium,
-    fontSize: 12,
-  },
-  socialRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
+  previewBtnText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
+  backToLogin: { marginTop: 12, alignItems: 'center', paddingVertical: 6 },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 18 },
+  line: { flex: 1, height: 1 },
+  dividerText: { fontFamily: FONTS.uiMedium, fontSize: 11.5 },
+  socialRow: { flexDirection: 'row', gap: 8 },
   socialBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 12,
+    gap: 6,
+    paddingVertical: 11,
     borderRadius: RADII.pill,
     borderWidth: 1,
   },
-  socialText: {
-    fontFamily: FONTS.uiSemi,
-    fontSize: 13.5,
-  },
-  guestBtn: {
-    marginTop: 20,
-    alignItems: 'center',
-    paddingVertical: 6,
-  },
-  guestText: {
-    fontFamily: FONTS.uiSemi,
-    fontSize: 13,
-  },
+  socialText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
+  guestBtn: { marginTop: 18, alignItems: 'center', paddingVertical: 6 },
+  guestText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
 });

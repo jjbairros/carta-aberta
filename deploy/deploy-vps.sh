@@ -13,6 +13,13 @@ echo "==> 1. Atualizando código do GitHub..."
 cd "$REPO_DIR"
 git pull origin main
 
+echo "==> 1.5. Atualizando API de Autenticação (backend)..."
+cd "$REPO_DIR/backend"
+npm ci || npm install
+if systemctl list-unit-files | grep -q carta-aberta-api.service; then
+  sudo systemctl restart carta-aberta-api
+fi
+
 echo "==> 2. Instalando dependências e gerando build de produção do App..."
 cd "$REPO_DIR/mobile"
 npm ci || npm install

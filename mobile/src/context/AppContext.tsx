@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
+import { apiGetMe, AuthUser } from '../services/authService';
 import {
   AppNotification,
   CoupleLetter,
@@ -20,7 +22,11 @@ interface AppContextValue {
   persona: PersonaKey;
   showSplash: boolean;
   isAuthenticated: boolean;
+  authToken: string | null;
   userName: string;
+  userEmail: string;
+  pendingResetToken: string | null;
+  authNotice: string | null;
   hasOnboarded: boolean;
   coupleCode: string;
   vigiliaReminded: boolean;
@@ -49,6 +55,9 @@ interface AppContextValue {
   finishSplash: () => void;
   replaySplash: () => void;
   loginWithAccount: (name: string, email: string) => void;
+  completeAuthSession: (token: string, user: AuthUser) => void;
+  setPendingResetToken: (token: string | null) => void;
+  clearAuthNotice: () => void;
   logout: () => void;
   setPersona: (p: PersonaKey) => void;
   completeOnboarding: () => void;
@@ -82,7 +91,9 @@ interface AppContextValue {
 const STORAGE_PERSONA = '@carta_aberta:persona';
 const STORAGE_ONBOARDED = '@carta_aberta:onboarded';
 const STORAGE_AUTH = '@carta_aberta:auth';
+const STORAGE_JWT = '@carta_aberta:jwt';
 const STORAGE_USER_NAME = '@carta_aberta:user_name';
+const STORAGE_USER_EMAIL = '@carta_aberta:user_email';
 const STORAGE_NOTES = '@carta_aberta:notes';
 const STORAGE_NOTIF_PREFS = '@carta_aberta:notif_prefs';
 
@@ -91,7 +102,11 @@ const AppContext = createContext<AppContextValue | null>(null);
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [showSplash, setShowSplash] = useState<boolean>(true);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [authToken, setAuthToken] = useState<string | null>(null);
   const [userName, setUserName] = useState<string>('');
+  const [userEmail, setUserEmail] = useState<string>('');
+  const [pendingResetToken, setPendingResetToken] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [persona, setPersonaState] = useState<PersonaKey>('casal');
   const [hasOnboarded, setHasOnboarded] = useState<boolean>(false);
   const [vigiliaReminded, setVigiliaReminded] = useState<boolean>(false);
@@ -135,10 +150,60 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (onboarded === 'true') setHasOnboarded(true);
 
         const savedAuth = await AsyncStorage.getItem(STORAGE_AUTH);
+        const savedJwt = await AsyncStorage.getItem(STORAGE_JWT);
+        const savedUserName = await AsyncStorage.getItem(STORAGE_USER_NAME);
+        const savedUserEmail = await AsyncStorage.getItem(STORAGE_USER_EMAIL);
+
+        if (savedUserName) setUserName(savedUserName);
+        if (savedUserEmail) setUserEmail(savedUserEmail);
+        if (savedJwt) setAuthToken(savedJwt);
         if (savedAuth === 'true') setIsAuthenticated(true);
 
-        const savedUserName = await AsyncStorage.getItem(STORAGE_USER_NAME);
-        if (savedUserName) setUserName(savedUserName);
+        // Detectar links de recadastro de senha (?reset_token=...) ou retorno OAuth (?oauth_token=...)
+        if (Platform.OS === 'web' && typeof window !== 'undefined') {
+          const params = new URLSearchParams(window.location.search);
+          const resetToken = params.get('reset_token');
+          const oauthToken = params.get('oauth_token');
+          const oauthError = params.get('oauth_error');
+
+          if (resetToken) {
+            setPendingResetToken(resetToken);
+            setIsAuthenticated(false);
+            setShowSplash(false);
+            window.history.replaceState({}, document.title, window.location.pathname);
+          } else if (oauthToken) {
+            try {
+              const { user } = await apiGetMe(oauthToken);
+              setAuthToken(oauthToken);
+              setUserName(user.name);
+              setUserEmail(user.email);
+              setIsAuthenticated(true);
+              setShowSplash(false);
+              AsyncStorage.setItem(STORAGE_JWT, oauthToken).catch(() => {});
+              AsyncStorage.setItem(STORAGE_AUTH, 'true').catch(() => {});
+              AsyncStorage.setItem(STORAGE_USER_NAME, user.name).catch(() => {});
+              AsyncStorage.setItem(STORAGE_USER_EMAIL, user.email).catch(() => {});
+            } catch {
+              setAuthNotice('Não foi possível concluir o login social. Tente novamente.');
+            }
+            window.history.replaceState({}, document.title, window.location.pathname);
+          } else if (oauthError) {
+            const messages: Record<string, string> = {
+              google_not_configured:
+                'Login com Google pronto no servidor — falta preencher GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET no arquivo backend/.env da VPS.',
+              facebook_not_configured:
+                'Login com Facebook pronto no servidor — falta preencher FACEBOOK_APP_ID e FACEBOOK_APP_SECRET no arquivo backend/.env da VPS.',
+              apple_not_configured:
+                'Login com Apple pronto no servidor — requer APPLE_CLIENT_ID e domínio HTTPS no arquivo backend/.env da VPS.',
+              google_cancelled: 'Login com Google cancelado.',
+              facebook_cancelled: 'Login com Facebook cancelado.',
+            };
+            setAuthNotice(messages[oauthError] || 'Não foi possível concluir o login social.');
+            setIsAuthenticated(false);
+            setShowSplash(false);
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
+        }
 
         const savedNotes = await AsyncStorage.getItem(STORAGE_NOTES);
         if (savedNotes) setJournalNotes(JSON.parse(savedNotes));
@@ -156,20 +221,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const finishSplash = () => setShowSplash(false);
   const replaySplash = () => setShowSplash(true);
 
-  const loginWithAccount = (name: string, _email: string) => {
+  const loginWithAccount = (name: string, email: string) => {
     setIsAuthenticated(true);
     AsyncStorage.setItem(STORAGE_AUTH, 'true').catch(() => {});
     if (name.trim()) {
       setUserName(name.trim());
       AsyncStorage.setItem(STORAGE_USER_NAME, name.trim()).catch(() => {});
     }
+    if (email.trim()) {
+      setUserEmail(email.trim());
+      AsyncStorage.setItem(STORAGE_USER_EMAIL, email.trim()).catch(() => {});
+    }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   };
 
+  const completeAuthSession = (token: string, user: AuthUser) => {
+    setAuthToken(token);
+    setUserName(user.name);
+    setUserEmail(user.email);
+    setIsAuthenticated(true);
+    setAuthNotice(null);
+    AsyncStorage.setItem(STORAGE_JWT, token).catch(() => {});
+    AsyncStorage.setItem(STORAGE_AUTH, 'true').catch(() => {});
+    AsyncStorage.setItem(STORAGE_USER_NAME, user.name).catch(() => {});
+    AsyncStorage.setItem(STORAGE_USER_EMAIL, user.email).catch(() => {});
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+
+  const clearAuthNotice = () => setAuthNotice(null);
+
   const logout = () => {
     setIsAuthenticated(false);
+    setAuthToken(null);
     setShowSplash(true);
     AsyncStorage.setItem(STORAGE_AUTH, 'false').catch(() => {});
+    AsyncStorage.removeItem(STORAGE_JWT).catch(() => {});
   };
 
   const setPersona = (p: PersonaKey) => {
@@ -344,7 +430,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         persona,
         showSplash,
         isAuthenticated,
+        authToken,
         userName,
+        userEmail,
+        pendingResetToken,
+        authNotice,
         hasOnboarded,
         coupleCode: 'CARTA-412',
         vigiliaReminded,
@@ -369,6 +459,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         finishSplash,
         replaySplash,
         loginWithAccount,
+        completeAuthSession,
+        setPendingResetToken,
+        clearAuthNotice,
         logout,
         setPersona,
         completeOnboarding,

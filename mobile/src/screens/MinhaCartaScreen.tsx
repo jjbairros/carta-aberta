@@ -18,7 +18,7 @@ const NOTE_TYPES: JournalNote['type'][] = ['Reflexão', 'Memória de Betel', 'Or
 
 export const MinhaCartaScreen: React.FC = () => {
   const { colors, fontScale, setFontScale, toggleTheme } = useTheme();
-  const { journalNotes, addJournalNote, reopenOnboarding, replaySplash, logout } = useApp();
+  const { journalNotes, userName, userEmail, addJournalNote, reopenOnboarding, replaySplash, logout } = useApp();
 
   const [noteType, setNoteType] = useState<JournalNote['type']>('Reflexão');
   const [noteText, setNoteText] = useState('');
@@ -163,7 +163,9 @@ export const MinhaCartaScreen: React.FC = () => {
           </Pressable>
 
           <Pressable onPress={logout} style={[styles.settingRow, { borderBottomWidth: 0 }]}>
-            <Text style={[styles.settingLabel, { color: colors.liveRed }]}>Sair da conta</Text>
+            <Text style={[styles.settingLabel, { color: colors.liveRed }]}>
+              Sair da conta{userEmail ? ` (${userEmail})` : userName ? ` (${userName})` : ''}
+            </Text>
           </Pressable>
         </View>
       </ScrollView>

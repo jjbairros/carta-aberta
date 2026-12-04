@@ -1,0 +1,14 @@
+[Unit]
+Description=Carta Aberta Auth API (Node.js)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/carta-aberta/backend
+ExecStart=/usr/bin/node /opt/carta-aberta/backend/server.js
+Restart=always
+RestartSec=3
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target
