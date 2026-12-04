@@ -36,12 +36,19 @@ export const HomeScreen: React.FC = () => {
     vigiliaReminded,
     isHostsLiveNow,
     liveNowTitle,
+    liveNowUrl,
     unreadNotificationsCount,
     channelEpisodes,
+    watchedEpisodeIds,
+    favoriteEpisodeIds,
+    activePoll,
+    voteInPoll,
     toggleVigiliaReminder,
     setProfileModalOpen,
     setDevotionalModalOpen,
     setNotificationsModalOpen,
+    openVerseCard,
+    setCommunityModalTab,
     openEpisode,
   } = useApp();
 
@@ -129,10 +136,10 @@ export const HomeScreen: React.FC = () => {
           </FadeInView>
         )}
 
-        {/* Faixa pulsante quando estiver AO VIVO */}
+        {/* Faixa pulsante automática quando Rai & Lu estiverem AO VIVO */}
         {isHostsLiveNow && (
           <Pressable
-            onPress={() => Linking.openURL('https://www.youtube.com/@cartabertacast/streams')}
+            onPress={() => Linking.openURL(liveNowUrl || 'https://www.youtube.com/@cartabertacast/streams')}
             style={[
               styles.liveStrip,
               { backgroundColor: colors.liveRedBg, borderColor: colors.liveRed },
@@ -178,7 +185,7 @@ export const HomeScreen: React.FC = () => {
               <Text style={[styles.heroVerse, { fontSize: 19.5 * fontScale }]}>{dev.verse}</Text>
               <Text style={styles.heroRef}>{dev.verseRef}</Text>
 
-              <View style={styles.heroCtaWrap}>
+              <View style={styles.heroCtaRow}>
                 <LinearGradient
                   colors={['#E7C582', '#C99B51']}
                   start={{ x: 0, y: 0 }}
@@ -187,13 +194,23 @@ export const HomeScreen: React.FC = () => {
                 >
                   <Text style={styles.goldCtaText}>Ler e Meditar ✨</Text>
                 </LinearGradient>
+
+                <Pressable
+                  onPress={e => {
+                    e.stopPropagation();
+                    openVerseCard({ quote: dev.verse, refLabel: dev.verseRef });
+                  }}
+                  style={styles.heroShareBtn}
+                >
+                  <Text style={styles.heroShareText}>🖼️ Cartão</Text>
+                </Pressable>
               </View>
             </LinearGradient>
           </Pressable>
         </FadeInView>
 
         {/* BLOCO 2: CARD SERENO QUARTA VIGÍLIA */}
-        <FadeInView delay={160}>
+        <FadeInView delay={140}>
           <View
             style={[
               styles.vigiliaCard,
@@ -236,6 +253,107 @@ export const HomeScreen: React.FC = () => {
             </Pressable>
           </View>
         </FadeInView>
+
+        {/* ATALHO LIMPO: TESTEMUNHOS & CAIXINHA DE PERGUNTAS */}
+        <FadeInView delay={180}>
+          <View style={styles.communityRow}>
+            <Pressable
+              onPress={() => setCommunityModalTab('testimonies')}
+              style={[
+                styles.communityPill,
+                { backgroundColor: colors.bgSurface, borderColor: 'rgba(207, 165, 98, 0.3)' },
+              ]}
+            >
+              <Text style={[styles.communityPillTitle, { color: colors.textPrimary }]}>
+                ✨ O que Deus fez
+              </Text>
+              <Text style={[styles.communityPillSub, { color: colors.textMuted }]}>
+                Testemunhos
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => setCommunityModalTab('questions')}
+              style={[
+                styles.communityPill,
+                { backgroundColor: colors.bgSurface, borderColor: 'rgba(207, 165, 98, 0.3)' },
+              ]}
+            >
+              <Text style={[styles.communityPillTitle, { color: colors.textPrimary }]}>
+                💬 Caixinha Rai &amp; Lu
+              </Text>
+              <Text style={[styles.communityPillSub, { color: colors.textMuted }]}>
+                Enviar pergunta
+              </Text>
+            </Pressable>
+          </View>
+        </FadeInView>
+
+        {/* ENQUETE RÁPIDA DO CANAL (só exibe quando ativa no Admin) */}
+        {activePoll && (
+          <FadeInView delay={210}>
+            <View
+              style={[
+                styles.pollCard,
+                { backgroundColor: colors.bgSurface, borderColor: 'rgba(207, 165, 98, 0.32)' },
+              ]}
+            >
+              <Text style={[styles.cardKicker, { color: colors.brandPrimary }]}>
+                📊 ENQUETE DO CANAL · RAI &amp; LU
+              </Text>
+              <Text style={[styles.pollQuestion, { color: colors.textPrimary }]}>
+                {activePoll.question}
+              </Text>
+
+              {activePoll.options.map(opt => {
+                const pct =
+                  activePoll.totalVotes > 0
+                    ? Math.round((opt.votes / activePoll.totalVotes) * 100)
+                    : 0;
+                return (
+                  <Pressable
+                    key={opt.id}
+                    disabled={activePoll.hasVoted}
+                    onPress={() => voteInPoll(opt.id)}
+                    style={[
+                      styles.pollOpt,
+                      {
+                        backgroundColor: colors.bgWarm,
+                        borderColor: activePoll.hasVoted
+                          ? 'rgba(207, 165, 98, 0.35)'
+                          : colors.borderSubtle,
+                      },
+                    ]}
+                  >
+                    {activePoll.hasVoted && (
+                      <View
+                        style={[
+                          styles.pollBarFill,
+                          {
+                            width: `${pct}%`,
+                            backgroundColor: colors.brandGoldSoft,
+                          },
+                        ]}
+                      />
+                    )}
+                    <Text style={[styles.pollOptLabel, { color: colors.textPrimary }]}>
+                      {opt.label}
+                    </Text>
+                    {activePoll.hasVoted && (
+                      <Text style={[styles.pollPct, { color: colors.brandPrimary }]}>{pct}%</Text>
+                    )}
+                  </Pressable>
+                );
+              })}
+
+              <Text style={[styles.pollFooter, { color: colors.textMuted }]}>
+                {activePoll.hasVoted
+                  ? `✓ Obrigado por participar · ${activePoll.totalVotes} votos`
+                  : 'Toque em uma opção para votar'}
+              </Text>
+            </View>
+          </FadeInView>
+        )}
 
         {/* BLOCO 3: ÚLTIMO DO CANAL COM CAPA REAL DO YOUTUBE */}
         <FadeInView delay={240}>
@@ -288,6 +406,16 @@ export const HomeScreen: React.FC = () => {
                 <View style={styles.ytPill}>
                   <Text style={styles.ytPillText}>YouTube · @cartabertacast</Text>
                 </View>
+
+                {(watchedEpisodeIds.includes(featuredEp.id) ||
+                  favoriteEpisodeIds.includes(featuredEp.id)) && (
+                  <View style={styles.statusPillTop}>
+                    <Text style={styles.ytPillText}>
+                      {watchedEpisodeIds.includes(featuredEp.id) ? '✓ Assistido' : ''}
+                      {favoriteEpisodeIds.includes(featuredEp.id) ? ' ⭐' : ''}
+                    </Text>
+                  </View>
+                )}
               </View>
 
               <View style={styles.videoCardBody}>
@@ -391,7 +519,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(229, 192, 123, 0.35)',
-    marginBottom: 18,
+    marginBottom: 16,
     shadowColor: '#2B1F11',
     shadowOffset: { width: 0, height: 14 },
     shadowOpacity: 0.22,
@@ -426,9 +554,14 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 20,
   },
-  heroCtaWrap: { alignItems: 'center' },
+  heroCtaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
   goldCta: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 22,
     paddingVertical: 12,
     borderRadius: RADII.pill,
   },
@@ -437,6 +570,15 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     color: '#19130D',
   },
+  heroShareBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: RADII.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(229, 192, 123, 0.45)',
+    backgroundColor: 'rgba(16, 18, 21, 0.35)',
+  },
+  heroShareText: { fontFamily: FONTS.uiSemi, fontSize: 12.5, color: '#F3DFB4' },
   vigiliaCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -444,7 +586,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 18,
     borderWidth: 1,
-    marginBottom: 22,
+    marginBottom: 14,
     shadowColor: '#231A14',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.06,
@@ -461,6 +603,48 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   remindBtnText: { fontFamily: FONTS.uiSemi, fontSize: 12 },
+  communityRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 16,
+  },
+  communityPill: {
+    flex: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  communityPillTitle: { fontFamily: FONTS.uiSemi, fontSize: 13 },
+  communityPillSub: { fontFamily: FONTS.uiRegular, fontSize: 11, marginTop: 2 },
+  pollCard: {
+    padding: 16,
+    borderRadius: 18,
+    borderWidth: 1,
+    marginBottom: 18,
+  },
+  pollQuestion: { fontFamily: FONTS.display, fontSize: 20, lineHeight: 24, marginBottom: 12 },
+  pollOpt: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 8,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  pollBarFill: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+  },
+  pollOptLabel: { fontFamily: FONTS.uiMedium, fontSize: 13, flex: 1, zIndex: 1 },
+  pollPct: { fontFamily: FONTS.uiBold, fontSize: 12.5, marginLeft: 8, zIndex: 1 },
+  pollFooter: { fontFamily: FONTS.uiRegular, fontSize: 11, marginTop: 2 },
   sectionHead: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -517,6 +701,15 @@ const styles = StyleSheet.create({
     left: 12,
     bottom: 12,
     backgroundColor: 'rgba(16, 18, 21, 0.72)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADII.pill,
+  },
+  statusPillTop: {
+    position: 'absolute',
+    right: 12,
+    top: 12,
+    backgroundColor: 'rgba(16, 18, 21, 0.78)',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: RADII.pill,

@@ -12,7 +12,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { FONTS, RADII } from '../theme/tokens';
 import { useApp } from '../context/AppContext';
-import { EPISODES, TRILHAS, TrilhaItem } from '../data/ministryContent';
+import {
+  GUIDED_PLANS,
+  GuidedPlan,
+  TRILHAS,
+  TrilhaItem,
+} from '../data/ministryContent';
 import { FadeInView } from '../components/SacredAtmosphere';
 
 const FILTERS: { key: 'all' | 'eles' | 'elas' | 'casal' | 'biblia'; label: string }[] = [
@@ -25,19 +30,70 @@ const FILTERS: { key: 'all' | 'eles' | 'elas' | 'casal' | 'biblia'; label: strin
 
 export const PalavraScreen: React.FC = () => {
   const { colors } = useTheme();
-  const { openEpisode, setSosModalOpen } = useApp();
+  const {
+    channelEpisodes,
+    planCheckins,
+    togglePlanDay,
+    openEpisode,
+    setSosModalOpen,
+  } = useApp();
+
+  const [section, setSection] = useState<'trilhas' | 'planos'>('trilhas');
   const [filter, setFilter] = useState<'all' | 'eles' | 'elas' | 'casal' | 'biblia'>('all');
   const [selectedTrilha, setSelectedTrilha] = useState<TrilhaItem | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<GuidedPlan | null>(null);
 
   const visibleTrilhas =
     filter === 'all' ? TRILHAS : TRILHAS.filter(t => t.category === filter);
 
+  const visiblePlans =
+    filter === 'all' || filter === 'biblia'
+      ? GUIDED_PLANS
+      : GUIDED_PLANS.filter(p => p.category === filter);
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgCanvas }]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Text style={[styles.screenTitle, { color: colors.textPrimary }]}>📖 Trilhas</Text>
+        <Text style={[styles.screenTitle, { color: colors.textPrimary }]}>📖 Palavra</Text>
 
-        {/* Abas limpas */}
+        {/* Seletor principal: Trilhas | Planos 14/21 Dias */}
+        <View style={[styles.modeBar, { backgroundColor: colors.bgWarm }]}>
+          <Pressable
+            onPress={() => setSection('trilhas')}
+            style={[
+              styles.modePill,
+              section === 'trilhas' && { backgroundColor: colors.bgSurface },
+            ]}
+          >
+            <Text
+              style={[
+                styles.modePillText,
+                { color: section === 'trilhas' ? colors.brandPrimary : colors.textSecondary },
+              ]}
+            >
+              📚 Trilhas Temáticas
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => setSection('planos')}
+            style={[
+              styles.modePill,
+              section === 'planos' && { backgroundColor: colors.bgSurface },
+            ]}
+          >
+            <Text
+              style={[
+                styles.modePillText,
+                { color: section === 'planos' ? colors.brandPrimary : colors.textSecondary },
+              ]}
+            >
+              🗓️ Planos 14/21 Dias
+            </Text>
+          </Pressable>
+        </View>
+
+        {/* Filtros por público */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -67,41 +123,87 @@ export const PalavraScreen: React.FC = () => {
           })}
         </ScrollView>
 
-        {/* Cartões luminosos de trilhas */}
-        {visibleTrilhas.map((t, idx) => (
-          <FadeInView key={t.id} delay={idx * 70}>
-            <Pressable
-              onPress={() => setSelectedTrilha(t)}
-              style={[
-                styles.trilhaCard,
-                {
-                  backgroundColor: colors.bgSurface,
-                  borderColor: 'rgba(207, 165, 98, 0.32)',
-                },
-              ]}
-            >
-              <Text style={[styles.trilhaBadge, { color: colors.brandPrimary }]}>
-                ✦ {t.badge}
-              </Text>
-              <Text style={[styles.trilhaTitle, { color: colors.textPrimary }]}>{t.title}</Text>
-              <Text numberOfLines={2} style={[styles.trilhaDesc, { color: colors.textSecondary }]}>
-                {t.description}
-              </Text>
+        {/* VISÃO 1: TRILHAS TEMÁTICAS */}
+        {section === 'trilhas' &&
+          visibleTrilhas.map((t, idx) => (
+            <FadeInView key={t.id} delay={idx * 60}>
+              <Pressable
+                onPress={() => setSelectedTrilha(t)}
+                style={[
+                  styles.trilhaCard,
+                  {
+                    backgroundColor: colors.bgSurface,
+                    borderColor: 'rgba(207, 165, 98, 0.32)',
+                  },
+                ]}
+              >
+                <Text style={[styles.trilhaBadge, { color: colors.brandPrimary }]}>
+                  ✦ {t.badge}
+                </Text>
+                <Text style={[styles.trilhaTitle, { color: colors.textPrimary }]}>{t.title}</Text>
+                <Text numberOfLines={2} style={[styles.trilhaDesc, { color: colors.textSecondary }]}>
+                  {t.description}
+                </Text>
 
-              <View style={styles.footRow}>
-                <View style={[styles.progressTrack, { backgroundColor: colors.bgWarm }]}>
-                  <View
-                    style={[
-                      styles.progressFill,
-                      { backgroundColor: colors.brandGold, width: `${t.progress}%` },
-                    ]}
-                  />
+                <View style={styles.footRow}>
+                  <View style={[styles.progressTrack, { backgroundColor: colors.bgWarm }]}>
+                    <View
+                      style={[
+                        styles.progressFill,
+                        { backgroundColor: colors.brandGold, width: `${t.progress}%` },
+                      ]}
+                    />
+                  </View>
+                  <Text style={[styles.pctText, { color: colors.brandPrimary }]}>{t.progress}%</Text>
                 </View>
-                <Text style={[styles.pctText, { color: colors.brandPrimary }]}>{t.progress}%</Text>
-              </View>
-            </Pressable>
-          </FadeInView>
-        ))}
+              </Pressable>
+            </FadeInView>
+          ))}
+
+        {/* VISÃO 2: PLANOS GUIADOS DE 14 E 21 DIAS COM CHECK-IN */}
+        {section === 'planos' &&
+          visiblePlans.map((plan, idx) => {
+            const completedDays = (planCheckins[plan.id] || []).length;
+            const pct = Math.round((completedDays / plan.totalDays) * 100);
+            return (
+              <FadeInView key={plan.id} delay={idx * 60}>
+                <Pressable
+                  onPress={() => setSelectedPlan(plan)}
+                  style={[
+                    styles.trilhaCard,
+                    {
+                      backgroundColor: colors.bgSurface,
+                      borderColor: 'rgba(207, 165, 98, 0.36)',
+                    },
+                  ]}
+                >
+                  <Text style={[styles.trilhaBadge, { color: colors.brandPrimary }]}>
+                    🗓️ {plan.badge}
+                  </Text>
+                  <Text style={[styles.trilhaTitle, { color: colors.textPrimary }]}>
+                    {plan.title}
+                  </Text>
+                  <Text numberOfLines={2} style={[styles.trilhaDesc, { color: colors.textSecondary }]}>
+                    {plan.subtitle}
+                  </Text>
+
+                  <View style={styles.footRow}>
+                    <View style={[styles.progressTrack, { backgroundColor: colors.bgWarm }]}>
+                      <View
+                        style={[
+                          styles.progressFill,
+                          { backgroundColor: colors.brandGold, width: `${pct}%` },
+                        ]}
+                      />
+                    </View>
+                    <Text style={[styles.pctText, { color: colors.brandPrimary }]}>
+                      {completedDays}/{plan.totalDays} dias
+                    </Text>
+                  </View>
+                </Pressable>
+              </FadeInView>
+            );
+          })}
 
         {/* Botão limpo Oração SOS */}
         <Pressable
@@ -145,7 +247,7 @@ export const PalavraScreen: React.FC = () => {
                   key={idx}
                   onPress={() => {
                     setSelectedTrilha(null);
-                    openEpisode(EPISODES[idx % EPISODES.length]);
+                    openEpisode(channelEpisodes[idx % channelEpisodes.length]);
                   }}
                   style={[styles.epRow, { borderBottomColor: colors.borderSubtle }]}
                 >
@@ -160,14 +262,126 @@ export const PalavraScreen: React.FC = () => {
           </SafeAreaView>
         )}
       </Modal>
+
+      {/* Modal Interativo do Plano de 14/21 Dias */}
+      <Modal
+        visible={!!selectedPlan}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setSelectedPlan(null)}
+      >
+        {selectedPlan && (
+          <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgCanvas }]}>
+            <View style={[styles.modalHead, { borderBottomColor: colors.borderSubtle }]}>
+              <Pressable onPress={() => setSelectedPlan(null)} style={styles.backBtn}>
+                <Ionicons name="arrow-back" size={18} color={colors.textPrimary} />
+                <Text style={[styles.backText, { color: colors.textPrimary }]}>Voltar</Text>
+              </Pressable>
+              <Text style={[styles.modalLabel, { color: colors.textMuted }]}>
+                PLANO · {selectedPlan.totalDays} DIAS
+              </Text>
+              <View style={{ width: 60 }} />
+            </View>
+            <ScrollView contentContainerStyle={styles.scroll}>
+              <Text style={[styles.trilhaBadge, { color: colors.brandPrimary }]}>
+                🗓️ {selectedPlan.badge}
+              </Text>
+              <Text style={[styles.screenTitle, { color: colors.textPrimary, marginBottom: 6 }]}>
+                {selectedPlan.title}
+              </Text>
+              <Text style={[styles.trilhaDesc, { color: colors.textSecondary, marginBottom: 16 }]}>
+                {selectedPlan.subtitle}
+              </Text>
+
+              {selectedPlan.hasSosButton && (
+                <Pressable
+                  onPress={() => {
+                    setSelectedPlan(null);
+                    setSosModalOpen(true);
+                  }}
+                  style={[
+                    styles.sosInlineBtn,
+                    { backgroundColor: colors.brandGoldSoft, borderColor: colors.brandGold },
+                  ]}
+                >
+                  <Text style={[styles.sosInlineText, { color: colors.brandPrimary }]}>
+                    🕊️ Preciso de força agora (Abrir Oração SOS)
+                  </Text>
+                </Pressable>
+              )}
+
+              {selectedPlan.steps.map(step => {
+                const done = (planCheckins[selectedPlan.id] || []).includes(step.day);
+                return (
+                  <Pressable
+                    key={step.day}
+                    onPress={() => togglePlanDay(selectedPlan.id, step.day)}
+                    style={[
+                      styles.stepCard,
+                      {
+                        backgroundColor: done ? colors.brandPrimarySoft : colors.bgSurface,
+                        borderColor: done ? colors.brandPrimary : colors.borderSubtle,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.dayCheck,
+                        {
+                          backgroundColor: done ? colors.brandPrimary : 'transparent',
+                          borderColor: done ? colors.brandPrimary : colors.borderStrong,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.dayCheckText,
+                          { color: done ? colors.onBrandPrimary : colors.textMuted },
+                        ]}
+                      >
+                        {done ? '✓' : step.day}
+                      </Text>
+                    </View>
+
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.stepTitle, { color: colors.textPrimary }]}>
+                        Dia {step.day} · {step.title}
+                      </Text>
+                      <Text style={[styles.stepVerse, { color: colors.brandPrimary }]}>
+                        📖 {step.verseRef}
+                      </Text>
+                      <Text style={[styles.stepAction, { color: colors.textSecondary }]}>
+                        {step.action}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </SafeAreaView>
+        )}
+      </Modal>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  scroll: { paddingHorizontal: 24, paddingTop: 18, paddingBottom: 36 },
-  screenTitle: { fontFamily: FONTS.display, fontSize: 30, lineHeight: 34, marginBottom: 16 },
+  scroll: { paddingHorizontal: 22, paddingTop: 18, paddingBottom: 38 },
+  screenTitle: { fontFamily: FONTS.display, fontSize: 30, lineHeight: 34, marginBottom: 14 },
+  modeBar: {
+    flexDirection: 'row',
+    borderRadius: RADII.pill,
+    padding: 4,
+    marginBottom: 14,
+  },
+  modePill: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: RADII.pill,
+    alignItems: 'center',
+  },
+  modePillText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
   tabsRow: { borderBottomWidth: 1, marginBottom: 14 },
   tabItem: { paddingBottom: 11, marginRight: 20 },
   tabText: { fontFamily: FONTS.uiSemi, fontSize: 13 },
@@ -186,7 +400,7 @@ const styles = StyleSheet.create({
   trilhaTitle: { fontFamily: FONTS.display, fontSize: 22, lineHeight: 26, marginBottom: 5 },
   trilhaDesc: { fontFamily: FONTS.uiRegular, fontSize: 13, lineHeight: 19, marginBottom: 12 },
   footRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  progressTrack: { flex: 1, height: 2.5, borderRadius: 2, overflow: 'hidden' },
+  progressTrack: { flex: 1, height: 3, borderRadius: 2, overflow: 'hidden' },
   progressFill: { height: '100%' },
   pctText: { fontFamily: FONTS.uiMedium, fontSize: 11 },
   sosRow: {
@@ -195,7 +409,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: 16,
     borderRadius: RADII.lg,
-    marginTop: 24,
+    marginTop: 20,
   },
   sosTitle: { fontFamily: FONTS.uiSemi, fontSize: 13.5 },
   modalHead: {
@@ -218,4 +432,35 @@ const styles = StyleSheet.create({
   },
   epIdx: { fontFamily: FONTS.display, fontSize: 18, width: 24 },
   epRowText: { fontFamily: FONTS.uiRegular, fontSize: 13.5, flex: 1, lineHeight: 19 },
+  sosInlineBtn: {
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    marginBottom: 16,
+    alignItems: 'center',
+  },
+  sosInlineText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
+  stepCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginBottom: 10,
+  },
+  dayCheck: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  dayCheckText: { fontFamily: FONTS.uiBold, fontSize: 12 },
+  stepTitle: { fontFamily: FONTS.uiSemi, fontSize: 13.5, marginBottom: 2 },
+  stepVerse: { fontFamily: FONTS.uiBold, fontSize: 11, marginBottom: 4 },
+  stepAction: { fontFamily: FONTS.uiRegular, fontSize: 12.5, lineHeight: 18 },
 });

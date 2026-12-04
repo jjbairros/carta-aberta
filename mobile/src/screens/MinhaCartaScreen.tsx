@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -18,12 +18,39 @@ import { FadeInView, FloatingLightParticles, SacredHalo } from '../components/Sa
 
 const NOTE_TYPES: JournalNote['type'][] = ['Reflexão', 'Memória de Betel', 'Oração'];
 
+type JournalFilter = 'all' | 'Reflexão' | 'Memória de Betel' | 'Oração' | 'grifos';
+
+const FILTER_TABS: { key: JournalFilter; label: string }[] = [
+  { key: 'all', label: 'Todas' },
+  { key: 'Reflexão', label: '✒️ Reflexões' },
+  { key: 'Memória de Betel', label: '✨ Betel' },
+  { key: 'Oração', label: '🙏 Orações' },
+  { key: 'grifos', label: '💛 Grifos' },
+];
+
 export const MinhaCartaScreen: React.FC = () => {
   const { colors, fontScale, setFontScale, toggleTheme } = useTheme();
-  const { journalNotes, userName, userEmail, addJournalNote, reopenOnboarding, replaySplash, logout } = useApp();
+  const {
+    journalNotes,
+    highlightedVerses,
+    userName,
+    userEmail,
+    addJournalNote,
+    openVerseCard,
+    reopenOnboarding,
+    replaySplash,
+    logout,
+  } = useApp();
 
   const [noteType, setNoteType] = useState<JournalNote['type']>('Reflexão');
   const [noteText, setNoteText] = useState('');
+  const [activeFilter, setActiveFilter] = useState<JournalFilter>('all');
+
+  const filteredNotes = useMemo(() => {
+    if (activeFilter === 'all') return journalNotes;
+    if (activeFilter === 'grifos') return [];
+    return journalNotes.filter(n => n.type === activeFilter);
+  }, [journalNotes, activeFilter]);
 
   const handleSave = () => {
     if (!noteText.trim()) return;
@@ -43,7 +70,7 @@ export const MinhaCartaScreen: React.FC = () => {
             <SacredHalo size={170} color="#E5C07B" style={{ top: -45 }} />
             <FloatingLightParticles color="#F2D79B" />
             <Text style={styles.scriptTitle}>Deus nosso centro ♥</Text>
-            <Text style={styles.subText}>Caderno Espiritual · Minha Carta ✉️</Text>
+            <Text style={styles.subText}>Caderno Espiritual · Memórias de Betel ✉️</Text>
           </LinearGradient>
         </FadeInView>
 
@@ -86,21 +113,90 @@ export const MinhaCartaScreen: React.FC = () => {
           </Pressable>
         </View>
 
-        <View style={[styles.hairline, { backgroundColor: colors.borderSubtle }]} />
+        {/* Filtros de abas do Caderno */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={[styles.filterTabs, { borderBottomColor: colors.borderSubtle }]}
+        >
+          {FILTER_TABS.map(tab => {
+            const active = activeFilter === tab.key;
+            return (
+              <Pressable
+                key={tab.key}
+                onPress={() => setActiveFilter(tab.key)}
+                style={[
+                  styles.filterTab,
+                  active && { borderBottomColor: colors.brandPrimary, borderBottomWidth: 2 },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.filterTabText,
+                    { color: active ? colors.textPrimary : colors.textMuted },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
 
-        {journalNotes.map(n => (
-          <View key={n.id} style={[styles.noteRow, { borderBottomColor: colors.borderSubtle }]}>
-            <View style={styles.rowBetween}>
-              <Text style={[styles.noteTypeLabel, { color: colors.brandPrimary }]}>
-                {n.type.toUpperCase()}
-              </Text>
-              <Text style={[styles.metaMuted, { color: colors.textMuted }]}>{n.date}</Text>
-            </View>
-            <Text style={[styles.noteBody, { color: colors.textPrimary, fontSize: 14 * fontScale }]}>
-              {n.text}
+        {/* Lista de Versículos Grifados em Amarelo */}
+        {activeFilter === 'grifos' ? (
+          highlightedVerses.length > 0 ? (
+            highlightedVerses.map(v => (
+              <View
+                key={v.id}
+                style={[
+                  styles.highlightCard,
+                  { backgroundColor: colors.bgSurface, borderColor: 'rgba(207,165,98,0.35)' },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.highlightText,
+                    { color: colors.textPrimary, backgroundColor: colors.bibleHighlight },
+                  ]}
+                >
+                  {v.text}
+                </Text>
+                <View style={[styles.rowBetween, { marginTop: 8 }]}>
+                  <Text style={[styles.noteTypeLabel, { color: colors.brandPrimary }]}>{v.ref}</Text>
+                  <Pressable onPress={() => openVerseCard({ quote: v.text, refLabel: v.ref })}>
+                    <Text style={[styles.linkText, { color: colors.brandPrimary }]}>
+                      ✨ Criar Cartão
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            ))
+          ) : (
+            <Text style={[styles.emptyHint, { color: colors.textMuted }]}>
+              Toque em qualquer versículo na Palavra de Hoje ou no Cast para grifar em amarelo 💛
             </Text>
-          </View>
-        ))}
+          )
+        ) : filteredNotes.length > 0 ? (
+          filteredNotes.map(n => (
+            <View key={n.id} style={[styles.noteRow, { borderBottomColor: colors.borderSubtle }]}>
+              <View style={styles.rowBetween}>
+                <Text style={[styles.noteTypeLabel, { color: colors.brandPrimary }]}>
+                  {n.type === 'Memória de Betel' ? '✨ ' : ''}
+                  {n.type.toUpperCase()}
+                </Text>
+                <Text style={[styles.metaMuted, { color: colors.textMuted }]}>{n.date}</Text>
+              </View>
+              <Text style={[styles.noteBody, { color: colors.textPrimary, fontSize: 14 * fontScale }]}>
+                {n.text}
+              </Text>
+            </View>
+          ))
+        ) : (
+          <Text style={[styles.emptyHint, { color: colors.textMuted }]}>
+            Nenhuma anotação nesta categoria ainda.
+          </Text>
+        )}
 
         {/* Preferências essenciais */}
         <View style={styles.prefsBlock}>
@@ -180,7 +276,7 @@ export const MinhaCartaScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  scroll: { paddingHorizontal: 24, paddingTop: 18, paddingBottom: 40 },
+  scroll: { paddingHorizontal: 22, paddingTop: 18, paddingBottom: 40 },
   journalHero: {
     alignItems: 'center',
     borderRadius: 22,
@@ -212,7 +308,17 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
   },
   primaryBtnText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
-  hairline: { height: 1, marginVertical: 20 },
+  filterTabs: { borderBottomWidth: 1, marginTop: 18, marginBottom: 12 },
+  filterTab: { paddingBottom: 10, marginRight: 18 },
+  filterTabText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
+  highlightCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 14,
+    marginBottom: 10,
+  },
+  highlightText: { fontFamily: FONTS.displayItalic, fontSize: 18, lineHeight: 25 },
+  emptyHint: { fontFamily: FONTS.uiRegular, fontSize: 13, textAlign: 'center', marginVertical: 20 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   metaMuted: { fontFamily: FONTS.uiRegular, fontSize: 11.5 },
   noteRow: { paddingVertical: 14, borderBottomWidth: 1 },

@@ -36,6 +36,8 @@ import { SosPrayerModal } from './src/components/SosPrayerModal';
 import { NotificationsModal } from './src/components/NotificationsModal';
 import { LiveNotificationBanner } from './src/components/LiveNotificationBanner';
 import { ProfileModal } from './src/components/ProfileModal';
+import { VerseCardModal } from './src/components/VerseCardModal';
+import { CommunityBoxModal } from './src/components/CommunityBoxModal';
 import { FONTS } from './src/theme/tokens';
 
 const Tab = createBottomTabNavigator();
@@ -126,6 +128,8 @@ const MainAppShell: React.FC = () => {
       <SosPrayerModal />
       <NotificationsModal />
       <ProfileModal />
+      <VerseCardModal />
+      <CommunityBoxModal />
     </>
   );
 

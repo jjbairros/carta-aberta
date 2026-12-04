@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
@@ -11,6 +11,37 @@ import {
   ProfileUpdatePayload,
 } from '../services/authService';
 import { fetchChannelEpisodes } from '../services/youtubeService';
+import {
+  apiAddCoupleGoal,
+  apiCreateCouple,
+  apiCreatePrayer,
+  apiCreateQuestion,
+  apiCreateTestimony,
+  apiGetActivePoll,
+  apiGetCoupleState,
+  apiGetLiveStatus,
+  apiGetNotifications,
+  apiGetPrayers,
+  apiGetQuestions,
+  apiGetTestimonies,
+  apiGetUserProgress,
+  apiJoinCouple,
+  apiMarkCoupleDevotionalDone,
+  apiSaveUserProgress,
+  apiSendCoupleLetter,
+  apiToggleCoupleGoalAnswer,
+  apiTogglePrayerCount,
+  apiToggleTestimonyAmen,
+  apiVotePoll,
+  CoupleGoalItem,
+  CoupleSpaceState,
+  FastingLogItem,
+  HighlightedVerseItem,
+  PollItem,
+  QuestionItem,
+  TestimonyItem,
+  UserProgressData,
+} from '../services/communityService';
 import {
   AppNotification,
   CoupleLetter,
@@ -26,11 +57,18 @@ import {
   PrayerRequest,
 } from '../data/ministryContent';
 
+export interface VerseCardPayload {
+  quote: string;
+  refLabel: string;
+  subtitle?: string;
+}
+
 interface AppContextValue {
   persona: PersonaKey;
   showSplash: boolean;
   isAuthenticated: boolean;
   authToken: string | null;
+  userId: string;
   userName: string;
   userEmail: string;
   userProvider: string;
@@ -46,12 +84,24 @@ interface AppContextValue {
   authNotice: string | null;
   hasOnboarded: boolean;
   coupleCode: string;
+  coupleSpace: CoupleSpaceState | null;
+  coupleGoals: CoupleGoalItem[];
   vigiliaReminded: boolean;
   isHostsLiveNow: boolean;
   liveNowTitle: string;
+  liveNowUrl: string;
   coupleLetters: CoupleLetter[];
   prayerRequests: PrayerRequest[];
+  testimonies: TestimonyItem[];
+  questions: QuestionItem[];
+  activePoll: PollItem | null;
   journalNotes: JournalNote[];
+  // Progresso pessoal (0 hospedagem de mídia)
+  watchedEpisodeIds: string[];
+  favoriteEpisodeIds: string[];
+  planCheckins: Record<string, number[]>;
+  fastingLogs: FastingLogItem[];
+  highlightedVerses: HighlightedVerseItem[];
   // Notifications state
   notifications: AppNotification[];
   unreadNotificationsCount: number;
@@ -69,6 +119,8 @@ interface AppContextValue {
   devotionalModalOpen: boolean;
   playerModalOpen: boolean;
   sosModalOpen: boolean;
+  verseCardData: VerseCardPayload | null;
+  communityModalTab: 'testimonies' | 'questions' | null;
   // Actions
   finishSplash: () => void;
   replaySplash: () => void;
@@ -83,9 +135,30 @@ interface AppContextValue {
   completeOnboarding: () => void;
   reopenOnboarding: () => void;
   toggleVigiliaReminder: () => void;
+  // Casal conectado
+  createCoupleCode: () => Promise<void>;
+  joinCoupleCode: (code: string) => Promise<void>;
   sendCoupleLetter: (title: string, body: string) => void;
+  addCoupleGoal: (text: string) => void;
+  toggleCoupleGoalAnswered: (goalId: string) => void;
+  markCoupleDevotionalDone: () => void;
+  // Comunidade real
   togglePrayedFor: (id: string) => void;
   addPrayerRequest: (text: string, isAnonymous: boolean) => void;
+  addTestimony: (text: string, isAnonymous: boolean) => Promise<void>;
+  toggleTestimonyAmen: (id: string) => void;
+  addQuestion: (category: 'eles' | 'elas' | 'casal', text: string, isAnonymous: boolean) => Promise<void>;
+  voteInPoll: (optionId: string) => Promise<void>;
+  // Progresso, Planos, Jejum, Grifos e Cartões
+  toggleWatchedEpisode: (id: string) => void;
+  toggleFavoriteEpisode: (id: string) => void;
+  togglePlanDay: (planId: string, day: number) => void;
+  addFastingLog: (purpose: string, period: string) => void;
+  toggleHighlightVerse: (ref: string, text: string) => boolean;
+  openVerseCard: (payload: VerseCardPayload) => void;
+  closeVerseCard: () => void;
+  setCommunityModalTab: (tab: 'testimonies' | 'questions' | null) => void;
+  // Diário e Player
   addJournalNote: (type: JournalNote['type'], source: string, text: string) => void;
   openEpisode: (ep: EpisodeItem) => void;
   openEpisodeById: (id: string) => void;
@@ -117,6 +190,35 @@ const STORAGE_USER_EMAIL = '@carta_aberta:user_email';
 const STORAGE_USER_PROFILE = '@carta_aberta:user_profile';
 const STORAGE_NOTES = '@carta_aberta:notes';
 const STORAGE_NOTIF_PREFS = '@carta_aberta:notif_prefs';
+const STORAGE_PROGRESS = '@carta_aberta:progress';
+const STORAGE_CLIENT_ID = '@carta_aberta:client_id';
+
+const INITIAL_GOALS: CoupleGoalItem[] = [
+  {
+    id: 'goal-seed-1',
+    text: 'Orar de mãos dadas à mesa 3 vezes esta semana',
+    answered: false,
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'goal-seed-2',
+    text: 'Sabedoria e paz nas decisões financeiras da família',
+    answered: false,
+    createdAt: new Date().toISOString(),
+  },
+];
+
+const INITIAL_TESTIMONIES: TestimonyItem[] = [
+  {
+    id: 'ts-local-1',
+    author: 'Camila & Rodrigo',
+    text: 'Depois do episódio Juntos no Altar, voltamos a orar de mãos dadas toda noite antes de dormir. A paz voltou para a nossa casa!',
+    featuredByHosts: true,
+    amens: 27,
+    amened: false,
+    createdAtLabel: 'Recente',
+  },
+];
 
 const AppContext = createContext<AppContextValue | null>(null);
 
@@ -124,6 +226,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [showSplash, setShowSplash] = useState<boolean>(true);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [authToken, setAuthToken] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string>('');
+  const [clientId, setClientId] = useState<string>('guest-local');
   const [userName, setUserName] = useState<string>('');
   const [userEmail, setUserEmail] = useState<string>('');
   const [userProvider, setUserProvider] = useState<string>('email');
@@ -143,10 +247,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [liveNowTitle, setLiveNowTitle] = useState<string>(
     'Live de Oração: Buscando Deus na Madrugada — Lucas 4'
   );
+  const [liveNowUrl, setLiveNowUrl] = useState<string>(
+    'https://www.youtube.com/@cartabertacast/streams'
+  );
 
+  const [coupleSpace, setCoupleSpace] = useState<CoupleSpaceState | null>(null);
+  const [coupleGoals, setCoupleGoals] = useState<CoupleGoalItem[]>(INITIAL_GOALS);
   const [coupleLetters, setCoupleLetters] = useState<CoupleLetter[]>(INITIAL_COUPLE_LETTERS);
   const [prayerRequests, setPrayerRequests] = useState<PrayerRequest[]>(INITIAL_PRAYER_REQUESTS);
+  const [testimonies, setTestimonies] = useState<TestimonyItem[]>(INITIAL_TESTIMONIES);
+  const [questions, setQuestions] = useState<QuestionItem[]>([]);
+  const [activePoll, setActivePoll] = useState<PollItem | null>(null);
   const [journalNotes, setJournalNotes] = useState<JournalNote[]>(INITIAL_JOURNAL_NOTES);
+
+  // Progresso do usuário
+  const [watchedEpisodeIds, setWatchedEpisodeIds] = useState<string[]>([]);
+  const [favoriteEpisodeIds, setFavoriteEpisodeIds] = useState<string[]>([]);
+  const [planCheckins, setPlanCheckins] = useState<Record<string, number[]>>({
+    'plan-eles-21': [1, 2],
+    'plan-elas-14': [1],
+    'plan-casal-21': [1, 2, 3],
+  });
+  const [fastingLogs, setFastingLogs] = useState<FastingLogItem[]>([]);
+  const [highlightedVerses, setHighlightedVerses] = useState<HighlightedVerseItem[]>([]);
 
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
   const [notificationPrefs, setNotificationPrefs] = useState<NotificationPrefs>({
@@ -168,16 +291,133 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [devotionalModalOpen, setDevotionalModalOpen] = useState(false);
   const [playerModalOpen, setPlayerModalOpen] = useState(false);
   const [sosModalOpen, setSosModalOpen] = useState(false);
+  const [verseCardData, setVerseCardData] = useState<VerseCardPayload | null>(null);
+  const [communityModalTab, setCommunityModalTab] = useState<'testimonies' | 'questions' | null>(null);
+
+  const authTokenRef = useRef<string | null>(null);
+  authTokenRef.current = authToken;
+
+  const persistProgress = (next: UserProgressData) => {
+    AsyncStorage.setItem(STORAGE_PROGRESS, JSON.stringify(next)).catch(() => {});
+    if (authTokenRef.current) {
+      apiSaveUserProgress(authTokenRef.current, next).catch(() => {});
+    }
+  };
+
+  const syncCommunityFromServer = async (token?: string | null, cid?: string) => {
+    const voter = cid || clientId;
+    apiGetLiveStatus()
+      .then(st => {
+        setIsHostsLiveNow(Boolean(st.isLiveNow));
+        if (st.title) setLiveNowTitle(st.title);
+        if (st.liveUrl) setLiveNowUrl(st.liveUrl);
+      })
+      .catch(() => {});
+
+    apiGetNotifications()
+      .then(({ notifications: list }) => {
+        if (Array.isArray(list) && list.length > 0) {
+          setNotifications(
+            list.map(n => ({
+              id: n.id,
+              kind: n.kind || 'custom',
+              title: n.title,
+              body: n.body,
+              createdAtLabel: n.createdAtLabel || 'Recente',
+              audience: n.audience || 'all',
+              read: false,
+              actionLabel: n.actionLabel,
+              actionType: n.actionType,
+              actionTarget: n.actionTarget,
+              scheduledFor: n.scheduledFor,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+
+    apiGetPrayers(token)
+      .then(({ prayers }) => {
+        if (Array.isArray(prayers) && prayers.length > 0) setPrayerRequests(prayers);
+      })
+      .catch(() => {});
+
+    apiGetTestimonies(token)
+      .then(({ testimonies: items }) => {
+        if (Array.isArray(items) && items.length > 0) setTestimonies(items);
+      })
+      .catch(() => {});
+
+    apiGetQuestions()
+      .then(({ questions: items }) => {
+        if (Array.isArray(items)) setQuestions(items);
+      })
+      .catch(() => {});
+
+    apiGetActivePoll(voter, token)
+      .then(({ poll }) => setActivePoll(poll))
+      .catch(() => {});
+
+    if (token) {
+      apiGetUserProgress(token)
+        .then(({ progress }) => {
+          if (progress) {
+            if (Array.isArray(progress.watchedEpisodeIds)) setWatchedEpisodeIds(progress.watchedEpisodeIds);
+            if (Array.isArray(progress.favoriteEpisodeIds)) setFavoriteEpisodeIds(progress.favoriteEpisodeIds);
+            if (progress.planCheckins && Object.keys(progress.planCheckins).length > 0) {
+              setPlanCheckins(progress.planCheckins);
+            }
+            if (Array.isArray(progress.fastingLogs)) setFastingLogs(progress.fastingLogs);
+            if (Array.isArray(progress.highlightedVerses)) setHighlightedVerses(progress.highlightedVerses);
+          }
+        })
+        .catch(() => {});
+
+      apiGetCoupleState(token)
+        .then(({ couple }) => {
+          if (couple) {
+            setCoupleSpace(couple);
+            if (Array.isArray(couple.letters) && couple.letters.length > 0) {
+              setCoupleLetters(couple.letters);
+            }
+            if (Array.isArray(couple.goals)) {
+              setCoupleGoals(couple.goals);
+            }
+          }
+        })
+        .catch(() => {});
+    }
+  };
 
   useEffect(() => {
     (async () => {
+      let resolvedClientId = 'guest-local';
+      let resolvedToken: string | null = null;
       try {
+        let savedCid = await AsyncStorage.getItem(STORAGE_CLIENT_ID);
+        if (!savedCid) {
+          savedCid = `cid-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+          await AsyncStorage.setItem(STORAGE_CLIENT_ID, savedCid);
+        }
+        resolvedClientId = savedCid;
+        setClientId(savedCid);
+
         const savedPersona = await AsyncStorage.getItem(STORAGE_PERSONA);
         if (savedPersona === 'eles' || savedPersona === 'elas' || savedPersona === 'casal') {
           setPersonaState(savedPersona);
         }
         const onboarded = await AsyncStorage.getItem(STORAGE_ONBOARDED);
         if (onboarded === 'true') setHasOnboarded(true);
+
+        const savedProgressRaw = await AsyncStorage.getItem(STORAGE_PROGRESS);
+        if (savedProgressRaw) {
+          const pr: Partial<UserProgressData> = JSON.parse(savedProgressRaw);
+          if (Array.isArray(pr.watchedEpisodeIds)) setWatchedEpisodeIds(pr.watchedEpisodeIds);
+          if (Array.isArray(pr.favoriteEpisodeIds)) setFavoriteEpisodeIds(pr.favoriteEpisodeIds);
+          if (pr.planCheckins) setPlanCheckins(pr.planCheckins);
+          if (Array.isArray(pr.fastingLogs)) setFastingLogs(pr.fastingLogs);
+          if (Array.isArray(pr.highlightedVerses)) setHighlightedVerses(pr.highlightedVerses);
+        }
 
         const savedAuth = await AsyncStorage.getItem(STORAGE_AUTH);
         const savedJwt = await AsyncStorage.getItem(STORAGE_JWT);
@@ -198,15 +438,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (p.provider) setUserProvider(p.provider);
         }
         if (savedJwt) {
+          resolvedToken = savedJwt;
           setAuthToken(savedJwt);
-          // Sincroniza silenciosamente foto e dados do servidor
           apiGetMe(savedJwt)
             .then(({ user }) => hydrateUserFields(user))
             .catch(() => {});
         }
         if (savedAuth === 'true') setIsAuthenticated(true);
 
-        // Detectar links de recadastro de senha (?reset_token=...) ou retorno OAuth (?oauth_token=...)
         if (Platform.OS === 'web' && typeof window !== 'undefined') {
           const params = new URLSearchParams(window.location.search);
           const resetToken = params.get('reset_token');
@@ -221,6 +460,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           } else if (oauthToken) {
             try {
               const { user } = await apiGetMe(oauthToken);
+              resolvedToken = oauthToken;
               setAuthToken(oauthToken);
               hydrateUserFields(user);
               setIsAuthenticated(true);
@@ -233,12 +473,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             window.history.replaceState({}, document.title, window.location.pathname);
           } else if (oauthError) {
             const messages: Record<string, string> = {
-              google_not_configured:
-                'Login com Google pronto no servidor — falta preencher GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET no arquivo backend/.env da VPS.',
-              facebook_not_configured:
-                'Login com Facebook pronto no servidor — falta preencher FACEBOOK_APP_ID e FACEBOOK_APP_SECRET no arquivo backend/.env da VPS.',
-              apple_not_configured:
-                'Login com Apple pronto no servidor — requer APPLE_CLIENT_ID e domínio HTTPS no arquivo backend/.env da VPS.',
+              google_not_configured: 'Login com Google não configurado no servidor.',
+              facebook_not_configured: 'Login com Facebook pronto — falta preencher credenciais Meta no servidor.',
+              apple_not_configured: 'Login com Apple requer APPLE_CLIENT_ID no servidor.',
               google_cancelled: 'Login com Google cancelado.',
               facebook_cancelled: 'Login com Facebook cancelado.',
             };
@@ -255,10 +492,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const savedPrefs = await AsyncStorage.getItem(STORAGE_NOTIF_PREFS);
         if (savedPrefs) setNotificationPrefs(JSON.parse(savedPrefs));
       } catch {
-        // Segue com estado inicial curado
+        // Segue com estado inicial
       }
+      syncCommunityFromServer(resolvedToken, resolvedClientId);
     })();
-    // Busca automaticamente vídeos reais + capas HD do canal @cartabertacast
+
     fetchChannelEpisodes()
       .then(list => {
         if (list.length > 0) {
@@ -289,6 +527,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const hydrateUserFields = (user: AuthUser) => {
+    if (user.id) setUserId(user.id);
     if (user.name) setUserName(user.name);
     if (user.email) setUserEmail(user.email);
     if (user.provider) setUserProvider(user.provider);
@@ -299,7 +538,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (typeof user.whatsappOptIn === 'boolean') setUserWhatsappOptIn(user.whatsappOptIn);
     if (typeof user.city === 'string') setUserCity(user.city);
 
-    // Se o usuário já informou o sexo e não escolheu manualmente "casal", alinha a trilha
     if (user.gender === 'feminino' && user.maritalStatus !== 'casado') {
       setPersonaState('elas');
     } else if (user.gender === 'masculino' && user.maritalStatus !== 'casado') {
@@ -329,6 +567,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAuthNotice(null);
     AsyncStorage.setItem(STORAGE_JWT, token).catch(() => {});
     AsyncStorage.setItem(STORAGE_AUTH, 'true').catch(() => {});
+    syncCommunityFromServer(token, clientId);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   };
 
@@ -354,12 +593,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const profileCompleted = Boolean(userGender && userWhatsapp);
-
   const clearAuthNotice = () => setAuthNotice(null);
 
   const logout = () => {
     setIsAuthenticated(false);
     setAuthToken(null);
+    setCoupleSpace(null);
     setShowSplash(true);
     AsyncStorage.setItem(STORAGE_AUTH, 'false').catch(() => {});
     AsyncStorage.removeItem(STORAGE_JWT).catch(() => {});
@@ -383,50 +622,340 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     Haptics.selectionAsync().catch(() => {});
   };
 
+  // ==================== CASAL CONECTADO ====================
+  const createCoupleCode = async () => {
+    if (authToken) {
+      const { couple } = await apiCreateCouple(authToken);
+      setCoupleSpace(couple);
+      if (couple.goals) setCoupleGoals(couple.goals);
+      if (couple.letters?.length) setCoupleLetters(couple.letters);
+    } else {
+      const localCode = `CARTA-${Math.floor(1000 + Math.random() * 8999)}`;
+      setCoupleSpace({
+        code: localCode,
+        memberIds: ['local'],
+        memberNames: { local: userName || 'Você' },
+        lastDevotionalDateByUser: {},
+        letters: coupleLetters,
+        goals: coupleGoals,
+      });
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+
+  const joinCoupleCode = async (code: string) => {
+    if (!authToken) {
+      throw new Error('Entre com sua conta para parear o código com seu cônjuge em tempo real.');
+    }
+    const { couple } = await apiJoinCouple(authToken, code);
+    setCoupleSpace(couple);
+    if (couple.goals) setCoupleGoals(couple.goals);
+    if (couple.letters?.length) setCoupleLetters(couple.letters);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+
+  const markCoupleDevotionalDone = () => {
+    if (authToken) {
+      apiMarkCoupleDevotionalDone(authToken)
+        .then(({ couple }) => {
+          if (couple) setCoupleSpace(couple);
+        })
+        .catch(() => {});
+    }
+  };
+
   const sendCoupleLetter = (title: string, body: string) => {
     if (!body.trim()) return;
     const next: CoupleLetter = {
       id: String(Date.now()),
       title: title.trim() || 'Carta Aberta de Hoje ♥',
       body: body.trim(),
-      from: persona === 'elas' ? 'Mariana para Lucas' : 'Lucas para Mariana',
+      from: userName || (persona === 'elas' ? 'Mariana' : 'Lucas'),
       date: 'Agora mesmo',
     };
     setCoupleLetters(prev => [next, ...prev]);
+    if (authToken) {
+      apiSendCoupleLetter(authToken, next.title, next.body)
+        .then(({ couple }) => {
+          setCoupleSpace(couple);
+          if (couple.letters?.length) setCoupleLetters(couple.letters);
+        })
+        .catch(() => {});
+    }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   };
 
+  const addCoupleGoal = (text: string) => {
+    if (!text.trim()) return;
+    const optimistic: CoupleGoalItem = {
+      id: `goal-${Date.now()}`,
+      text: text.trim(),
+      answered: false,
+      createdAt: new Date().toISOString(),
+    };
+    setCoupleGoals(prev => [optimistic, ...prev]);
+    if (authToken) {
+      apiAddCoupleGoal(authToken, text.trim())
+        .then(({ couple }) => {
+          setCoupleSpace(couple);
+          if (couple.goals) setCoupleGoals(couple.goals);
+        })
+        .catch(() => {});
+    }
+    Haptics.selectionAsync().catch(() => {});
+  };
+
+  const toggleCoupleGoalAnswered = (goalId: string) => {
+    const target = coupleGoals.find(g => g.id === goalId);
+    const becomingAnswered = target ? !target.answered : false;
+    setCoupleGoals(prev =>
+      prev.map(g =>
+        g.id === goalId
+          ? { ...g, answered: !g.answered, answeredAt: !g.answered ? new Date().toISOString() : undefined }
+          : g
+      )
+    );
+    if (becomingAnswered && target) {
+      addJournalNote(
+        'Memória de Betel',
+        'Oração Respondida · Altar da Família',
+        `✨ Deus respondeu nossa oração: “${target.text}”. Louvado seja o Senhor!`
+      );
+    }
+    if (authToken) {
+      apiToggleCoupleGoalAnswer(authToken, goalId)
+        .then(({ couple }) => {
+          setCoupleSpace(couple);
+          if (couple.goals) setCoupleGoals(couple.goals);
+        })
+        .catch(() => {});
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+
+  // ==================== COMUNIDADE REAL ====================
   const togglePrayedFor = (id: string) => {
     setPrayerRequests(prev =>
       prev.map(item =>
         item.id === id
-          ? { ...item, prayed: !item.prayed, count: item.count + (item.prayed ? -1 : 1) }
+          ? { ...item, prayed: !item.prayed, count: Math.max(0, item.count + (item.prayed ? -1 : 1)) }
           : item
       )
     );
+    apiTogglePrayerCount(id, userId || clientId, authToken).catch(() => {});
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
   };
 
   const addPrayerRequest = (text: string, isAnonymous: boolean) => {
     if (!text.trim()) return;
-    const author = isAnonymous
-      ? 'Anônimo'
-      : persona === 'eles'
-      ? 'Rafael'
-      : persona === 'elas'
-      ? 'Camila'
-      : 'Lucas & Mariana';
-    const next: PrayerRequest = {
-      id: String(Date.now()),
+    const author = isAnonymous ? 'Anônimo' : userName || 'Irmão(ã)';
+    const optimistic: PrayerRequest = {
+      id: `pr-local-${Date.now()}`,
       author,
       tag: 'Oração',
-      track: 'vigilia',
+      track: persona === 'eles' ? 'eles' : persona === 'elas' ? 'elas' : 'casal',
       text: text.trim(),
       count: 1,
       prayed: true,
+      createdAtLabel: 'Agora mesmo',
     };
-    setPrayerRequests(prev => [next, ...prev]);
+    setPrayerRequests(prev => [optimistic, ...prev]);
+    apiCreatePrayer(
+      { text: text.trim(), isAnonymous, author, tag: 'Oração', track: optimistic.track },
+      authToken
+    )
+      .then(({ prayer }) => {
+        if (prayer) {
+          setPrayerRequests(prev => [prayer, ...prev.filter(p => p.id !== optimistic.id)]);
+        }
+      })
+      .catch(() => {});
   };
+
+  const addTestimony = async (text: string, isAnonymous: boolean) => {
+    if (!text.trim()) return;
+    const author = isAnonymous ? 'Anônimo' : userName || 'Irmão(ã)';
+    const optimistic: TestimonyItem = {
+      id: `ts-local-${Date.now()}`,
+      author,
+      text: text.trim(),
+      amens: 1,
+      amened: true,
+      createdAtLabel: 'Agora mesmo',
+    };
+    setTestimonies(prev => [optimistic, ...prev]);
+    try {
+      const { testimony } = await apiCreateTestimony({ text: text.trim(), isAnonymous, author }, authToken);
+      if (testimony) {
+        setTestimonies(prev => [testimony, ...prev.filter(t => t.id !== optimistic.id)]);
+      }
+    } catch {
+      // mantém local
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+
+  const toggleTestimonyAmen = (id: string) => {
+    setTestimonies(prev =>
+      prev.map(t =>
+        t.id === id
+          ? { ...t, amened: !t.amened, amens: Math.max(0, t.amens + (t.amened ? -1 : 1)) }
+          : t
+      )
+    );
+    apiToggleTestimonyAmen(id, userId || clientId, authToken).catch(() => {});
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  };
+
+  const addQuestion = async (
+    category: 'eles' | 'elas' | 'casal',
+    text: string,
+    isAnonymous: boolean
+  ) => {
+    if (!text.trim()) return;
+    const author = isAnonymous ? 'Anônimo' : userName || 'Irmão(ã)';
+    const optimistic: QuestionItem = {
+      id: `q-local-${Date.now()}`,
+      author,
+      category,
+      text: text.trim(),
+      status: 'open',
+      createdAtLabel: 'Agora mesmo',
+    };
+    setQuestions(prev => [optimistic, ...prev]);
+    try {
+      const { question } = await apiCreateQuestion(
+        { category, text: text.trim(), isAnonymous, author },
+        authToken
+      );
+      if (question) {
+        setQuestions(prev => [question, ...prev.filter(q => q.id !== optimistic.id)]);
+      }
+    } catch {
+      // mantém local
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+
+  const voteInPoll = async (optionId: string) => {
+    if (!activePoll || activePoll.hasVoted) return;
+    const optimistic: PollItem = {
+      ...activePoll,
+      hasVoted: true,
+      totalVotes: activePoll.totalVotes + 1,
+      options: activePoll.options.map(o =>
+        o.id === optionId ? { ...o, votes: o.votes + 1 } : o
+      ),
+    };
+    setActivePoll(optimistic);
+    try {
+      const { poll } = await apiVotePoll(activePoll.id, optionId, userId || clientId, authToken);
+      if (poll) setActivePoll(poll);
+    } catch {
+      // mantém otimista
+    }
+    Haptics.selectionAsync().catch(() => {});
+  };
+
+  // ==================== PROGRESSO, PLANOS, JEJUM & GRIFOS ====================
+  const toggleWatchedEpisode = (id: string) => {
+    const nextWatched = watchedEpisodeIds.includes(id)
+      ? watchedEpisodeIds.filter(x => x !== id)
+      : [...watchedEpisodeIds, id];
+    setWatchedEpisodeIds(nextWatched);
+    persistProgress({
+      watchedEpisodeIds: nextWatched,
+      favoriteEpisodeIds,
+      planCheckins,
+      fastingLogs,
+      highlightedVerses,
+    });
+    Haptics.selectionAsync().catch(() => {});
+  };
+
+  const toggleFavoriteEpisode = (id: string) => {
+    const nextFavs = favoriteEpisodeIds.includes(id)
+      ? favoriteEpisodeIds.filter(x => x !== id)
+      : [...favoriteEpisodeIds, id];
+    setFavoriteEpisodeIds(nextFavs);
+    persistProgress({
+      watchedEpisodeIds,
+      favoriteEpisodeIds: nextFavs,
+      planCheckins,
+      fastingLogs,
+      highlightedVerses,
+    });
+    Haptics.selectionAsync().catch(() => {});
+  };
+
+  const togglePlanDay = (planId: string, day: number) => {
+    const currentDays = planCheckins[planId] || [];
+    const nextDays = currentDays.includes(day)
+      ? currentDays.filter(d => d !== day)
+      : [...currentDays, day].sort((a, b) => a - b);
+    const nextCheckins = { ...planCheckins, [planId]: nextDays };
+    setPlanCheckins(nextCheckins);
+    persistProgress({
+      watchedEpisodeIds,
+      favoriteEpisodeIds,
+      planCheckins: nextCheckins,
+      fastingLogs,
+      highlightedVerses,
+    });
+    Haptics.selectionAsync().catch(() => {});
+  };
+
+  const addFastingLog = (purpose: string, period: string) => {
+    if (!purpose.trim()) return;
+    const item: FastingLogItem = {
+      id: `fast-${Date.now()}`,
+      purpose: purpose.trim(),
+      period: period.trim() || '12 horas',
+      date: new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }),
+    };
+    const nextLogs = [item, ...fastingLogs];
+    setFastingLogs(nextLogs);
+    persistProgress({
+      watchedEpisodeIds,
+      favoriteEpisodeIds,
+      planCheckins,
+      fastingLogs: nextLogs,
+      highlightedVerses,
+    });
+    addJournalNote(
+      'Oração',
+      `Entrega de Jejum · ${item.period}`,
+      `Consagrei um propósito de jejum (${item.period}): ${item.purpose}`
+    );
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+
+  const toggleHighlightVerse = (ref: string, text: string): boolean => {
+    const exists = highlightedVerses.some(v => v.ref === ref && v.text === text);
+    let nextList: HighlightedVerseItem[];
+    if (exists) {
+      nextList = highlightedVerses.filter(v => !(v.ref === ref && v.text === text));
+    } else {
+      nextList = [
+        { id: `hv-${Date.now()}`, ref, text, createdAt: new Date().toISOString() },
+        ...highlightedVerses,
+      ];
+      addJournalNote('Reflexão', `💛 Versículo Grifado · ${ref}`, `${text} (${ref})`);
+    }
+    setHighlightedVerses(nextList);
+    persistProgress({
+      watchedEpisodeIds,
+      favoriteEpisodeIds,
+      planCheckins,
+      fastingLogs,
+      highlightedVerses: nextList,
+    });
+    Haptics.selectionAsync().catch(() => {});
+    return !exists;
+  };
+
+  const openVerseCard = (payload: VerseCardPayload) => setVerseCardData(payload);
+  const closeVerseCard = () => setVerseCardData(null);
 
   const addJournalNote = (type: JournalNote['type'], source: string, text: string) => {
     if (!text.trim()) return;
@@ -452,7 +981,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const openEpisodeById = (id: string) => {
-    const found = EPISODES.find(e => e.id === id) || EPISODES[0];
+    const found = channelEpisodes.find(e => e.id === id) || channelEpisodes[0];
     openEpisode(found);
   };
 
@@ -507,11 +1036,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const simulateHostsGoingLive = () => {
     setIsHostsLiveNow(true);
-    const title = '🔴 Rai & Lu estão AO VIVO agora!';
     setLiveNowTitle('Live de Oração ao Vivo — Venha orar conosco agora');
     pushNotification({
       kind: 'live_now',
-      title,
+      title: '🔴 Rai & Lu estão AO VIVO agora!',
       body: '“Antes de começarmos, vamos orar!” Clique para entrar na transmissão ao vivo no canal @cartabertacast.',
       audience: 'all',
       actionLabel: 'Assistir ao vivo',
@@ -538,6 +1066,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         showSplash,
         isAuthenticated,
         authToken,
+        userId,
         userName,
         userEmail,
         userProvider,
@@ -552,13 +1081,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         pendingResetToken,
         authNotice,
         hasOnboarded,
-        coupleCode: 'CARTA-412',
+        coupleCode: coupleSpace?.code || 'CARTA-412',
+        coupleSpace,
+        coupleGoals,
         vigiliaReminded,
         isHostsLiveNow,
         liveNowTitle,
+        liveNowUrl,
         coupleLetters,
         prayerRequests,
+        testimonies,
+        questions,
+        activePoll,
         journalNotes,
+        watchedEpisodeIds,
+        favoriteEpisodeIds,
+        planCheckins,
+        fastingLogs,
+        highlightedVerses,
         notifications,
         unreadNotificationsCount,
         notificationPrefs,
@@ -573,6 +1113,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         devotionalModalOpen,
         playerModalOpen,
         sosModalOpen,
+        verseCardData,
+        communityModalTab,
         finishSplash,
         replaySplash,
         loginWithAccount,
@@ -586,9 +1128,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         completeOnboarding,
         reopenOnboarding,
         toggleVigiliaReminder,
+        createCoupleCode,
+        joinCoupleCode,
         sendCoupleLetter,
+        addCoupleGoal,
+        toggleCoupleGoalAnswered,
+        markCoupleDevotionalDone,
         togglePrayedFor,
         addPrayerRequest,
+        addTestimony,
+        toggleTestimonyAmen,
+        addQuestion,
+        voteInPoll,
+        toggleWatchedEpisode,
+        toggleFavoriteEpisode,
+        togglePlanDay,
+        addFastingLog,
+        toggleHighlightVerse,
+        openVerseCard,
+        closeVerseCard,
+        setCommunityModalTab,
         addJournalNote,
         openEpisode,
         openEpisodeById,

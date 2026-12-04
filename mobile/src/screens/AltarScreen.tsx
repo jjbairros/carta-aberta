@@ -25,20 +25,42 @@ import {
 
 type AltarTab = 'casal' | 'vigilia' | 'mural';
 
+const FASTING_PERIODS = ['12 horas', 'Madrugada', 'Jejum de Daniel', '24 horas'];
+
 export const AltarScreen: React.FC = () => {
   const { colors } = useTheme();
   const {
+    userId,
+    coupleCode,
+    coupleSpace,
+    coupleGoals,
     coupleLetters,
     prayerRequests,
+    fastingLogs,
+    createCoupleCode,
+    joinCoupleCode,
     sendCoupleLetter,
+    addCoupleGoal,
+    toggleCoupleGoalAnswered,
+    addFastingLog,
     togglePrayedFor,
     addPrayerRequest,
+    setCommunityModalTab,
   } = useApp();
 
   const [subTab, setSubTab] = useState<AltarTab>('casal');
+  const [pairPanelOpen, setPairPanelOpen] = useState(false);
+  const [joinCodeInput, setJoinCodeInput] = useState('');
+  const [pairMessage, setPairMessage] = useState('');
+
+  const [goalInput, setGoalInput] = useState('');
   const [composerOpen, setComposerOpen] = useState(false);
   const [letterTitle, setLetterTitle] = useState('');
   const [letterBody, setLetterBody] = useState('');
+
+  const [fastingOpen, setFastingOpen] = useState(false);
+  const [fastPurpose, setFastPurpose] = useState('');
+  const [fastPeriod, setFastPeriod] = useState('12 horas');
 
   const [prayerText, setPrayerText] = useState('');
   const [prayerAnon, setPrayerAnon] = useState(false);
@@ -80,6 +102,32 @@ export const AltarScreen: React.FC = () => {
     setRemaining(m * 60);
   };
 
+  const handleGenerateCode = async () => {
+    try {
+      await createCoupleCode();
+      setPairMessage('Código gerado! Compartilhe com seu cônjuge para conectar.');
+    } catch (e: any) {
+      setPairMessage(e?.message || 'Não foi possível gerar o código.');
+    }
+  };
+
+  const handleJoinCode = async () => {
+    if (!joinCodeInput.trim()) return;
+    try {
+      await joinCoupleCode(joinCodeInput.trim());
+      setJoinCodeInput('');
+      setPairMessage('✨ Casal conectado com sucesso! Cordão de três dobras ativo.');
+    } catch (e: any) {
+      setPairMessage(e?.message || 'Código não encontrado.');
+    }
+  };
+
+  const handleAddGoal = () => {
+    if (!goalInput.trim()) return;
+    addCoupleGoal(goalInput);
+    setGoalInput('');
+  };
+
   const handleSendLetter = () => {
     if (!letterBody.trim()) return;
     sendCoupleLetter(letterTitle, letterBody);
@@ -89,12 +137,27 @@ export const AltarScreen: React.FC = () => {
     Alert.alert('Carta enviada ♥', 'Sua Carta Aberta foi entregue ao seu cônjuge.');
   };
 
+  const handleAddFasting = () => {
+    if (!fastPurpose.trim()) return;
+    addFastingLog(fastPurpose, fastPeriod);
+    setFastPurpose('');
+    setFastingOpen(false);
+    Alert.alert('Propósito consagrado 🕊️', 'Seu jejum foi registrado no Altar e na Minha Carta.');
+  };
+
   const handleAddPrayer = () => {
     if (!prayerText.trim()) return;
     addPrayerRequest(prayerText, prayerAnon);
     setPrayerText('');
     Alert.alert('Pedido enviado 🙏', 'A comunidade já pode orar por você.');
   };
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const partnerId = coupleSpace?.memberIds?.find(id => id !== userId);
+  const partnerName = partnerId ? coupleSpace?.memberNames?.[partnerId] || 'Seu cônjuge' : '';
+  const partnerReadToday = Boolean(
+    partnerId && coupleSpace?.lastDevotionalDateByUser?.[partnerId] === todayIso
+  );
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgCanvas }]}>
@@ -132,7 +195,7 @@ export const AltarScreen: React.FC = () => {
           })}
         </View>
 
-        {/* CASAL — CARTÃO LUMINOSO DO CORDÃO DE TRÊS DOBRAS */}
+        {/* ================= CASAL CONECTADO ================= */}
         {subTab === 'casal' && (
           <FadeInView>
             <LinearGradient
@@ -146,9 +209,147 @@ export const AltarScreen: React.FC = () => {
               <Text style={styles.coupleQuote}>
                 “Em que área da nossa rotina posso te ouvir melhor esta semana?”
               </Text>
+
+              {partnerName ? (
+                <Text style={styles.partnerSyncNote}>
+                  {partnerReadToday
+                    ? `✨ ${partnerName} já concluiu a Palavra de Hoje!`
+                    : `💑 Conectado com ${partnerName} · Código ${coupleCode}`}
+                </Text>
+              ) : null}
             </LinearGradient>
 
-            <View style={styles.rowBetween}>
+            {/* Barra discreta de Pareamento de Casal */}
+            <View
+              style={[
+                styles.pairCard,
+                { backgroundColor: colors.bgSurface, borderColor: 'rgba(207,165,98,0.3)' },
+              ]}
+            >
+              <View style={styles.rowBetween}>
+                <View>
+                  <Text style={[styles.blockLabel, { color: colors.brandPrimary }]}>
+                    🔗 MODO CASAL CONECTADO
+                  </Text>
+                  <Text style={[styles.metaMuted, { color: colors.textSecondary, marginTop: 2 }]}>
+                    Código do lar: <Text style={{ fontFamily: FONTS.uiBold }}>{coupleCode}</Text>
+                  </Text>
+                </View>
+                <Pressable onPress={() => setPairPanelOpen(prev => !prev)}>
+                  <Text style={[styles.linkText, { color: colors.brandPrimary }]}>
+                    {pairPanelOpen ? 'Fechar' : partnerName ? 'Gerenciar' : 'Conectar'}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {pairPanelOpen && (
+                <View style={{ marginTop: 10 }}>
+                  <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+                    <TextInput
+                      value={joinCodeInput}
+                      onChangeText={setJoinCodeInput}
+                      placeholder="Código do cônjuge (ex.: CARTA-412)"
+                      placeholderTextColor={colors.textMuted}
+                      autoCapitalize="characters"
+                      style={[
+                        styles.input,
+                        { flex: 1, marginBottom: 0, backgroundColor: colors.bgWarm, color: colors.textPrimary },
+                      ]}
+                    />
+                    <Pressable
+                      onPress={handleJoinCode}
+                      style={[styles.primaryBtn, { backgroundColor: colors.textPrimary, alignSelf: 'center' }]}
+                    >
+                      <Text style={[styles.primaryBtnText, { color: colors.bgCanvas }]}>Entrar</Text>
+                    </Pressable>
+                  </View>
+                  <Pressable onPress={handleGenerateCode}>
+                    <Text style={[styles.linkText, { color: colors.brandPrimary }]}>
+                      ✦ Gerar meu código exclusivo de casal
+                    </Text>
+                  </Pressable>
+                  {pairMessage.length > 0 && (
+                    <Text style={[styles.metaMuted, { color: colors.brandPrimary, marginTop: 6 }]}>
+                      {pairMessage}
+                    </Text>
+                  )}
+                </View>
+              )}
+            </View>
+
+            {/* ALVOS DE ORAÇÃO DA FAMÍLIA */}
+            <View style={[styles.rowBetween, { marginTop: 18 }]}>
+              <Text style={[styles.blockLabel, { color: colors.textSecondary }]}>
+                🎯 ALVOS DE ORAÇÃO DA FAMÍLIA
+              </Text>
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+              <TextInput
+                value={goalInput}
+                onChangeText={setGoalInput}
+                placeholder="Novo alvo de oração da família..."
+                placeholderTextColor={colors.textMuted}
+                style={[
+                  styles.input,
+                  { flex: 1, marginBottom: 0, backgroundColor: colors.bgWarm, color: colors.textPrimary },
+                ]}
+              />
+              <Pressable
+                onPress={handleAddGoal}
+                style={[styles.primaryBtn, { backgroundColor: colors.textPrimary, alignSelf: 'center' }]}
+              >
+                <Text style={[styles.primaryBtnText, { color: colors.bgCanvas }]}>+ Alvo</Text>
+              </Pressable>
+            </View>
+
+            {coupleGoals.map(g => (
+              <View
+                key={g.id}
+                style={[
+                  styles.goalRow,
+                  {
+                    backgroundColor: g.answered ? colors.brandPrimarySoft : colors.bgSurface,
+                    borderColor: g.answered ? colors.brandGold : 'rgba(207,165,98,0.25)',
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.goalText,
+                    {
+                      color: colors.textPrimary,
+                      textDecorationLine: g.answered ? 'line-through' : 'none',
+                    },
+                  ]}
+                >
+                  {g.answered ? '✨ ' : '🙏 '}
+                  {g.text}
+                </Text>
+                <Pressable
+                  onPress={() => toggleCoupleGoalAnswered(g.id)}
+                  style={[
+                    styles.answerBtn,
+                    {
+                      borderColor: g.answered ? colors.brandPrimary : colors.borderStrong,
+                      backgroundColor: g.answered ? colors.brandGoldSoft : 'transparent',
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.answerBtnText,
+                      { color: g.answered ? colors.brandPrimary : colors.textSecondary },
+                    ]}
+                  >
+                    {g.answered ? '✓ Em Betel' : 'Deus respondeu! ✨'}
+                  </Text>
+                </Pressable>
+              </View>
+            ))}
+
+            {/* CARTAS DO CASAL */}
+            <View style={[styles.rowBetween, { marginTop: 22 }]}>
               <Text style={[styles.blockLabel, { color: colors.textSecondary }]}>
                 ✉️ CARTAS DO CASAL
               </Text>
@@ -218,7 +419,7 @@ export const AltarScreen: React.FC = () => {
           </FadeInView>
         )}
 
-        {/* QUARTA VIGÍLIA — ANEL DE RESPIRAÇÃO DE PAZ + PARTÍCULAS DE LUZ */}
+        {/* ================= QUARTA VIGÍLIA & JEJUM ================= */}
         {subTab === 'vigilia' && (
           <FadeInView>
             <LinearGradient
@@ -273,13 +474,99 @@ export const AltarScreen: React.FC = () => {
             </LinearGradient>
 
             <SacredDivider color={colors.brandGold} marginVertical={16} />
-            <Text style={[styles.agendaNote, { color: colors.textSecondary }]}>
+            <Text style={[styles.agendaNote, { color: colors.textSecondary, marginBottom: 18 }]}>
               📅 Quartas às 12h · Sextas às 03h (Quarta Vigília)
             </Text>
+
+            {/* ENTREGA DE JEJUM */}
+            <View
+              style={[
+                styles.pairCard,
+                { backgroundColor: colors.bgSurface, borderColor: 'rgba(207,165,98,0.3)' },
+              ]}
+            >
+              <View style={styles.rowBetween}>
+                <Text style={[styles.blockLabel, { color: colors.brandPrimary }]}>
+                  🕊️ ENTREGA DE JEJUM (NO SECRETO)
+                </Text>
+                <Pressable onPress={() => setFastingOpen(prev => !prev)}>
+                  <Text style={[styles.linkText, { color: colors.brandPrimary }]}>
+                    {fastingOpen ? 'Fechar' : '+ Consagrar'}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {fastingOpen && (
+                <View style={{ marginTop: 10 }}>
+                  <View style={styles.periodRow}>
+                    {FASTING_PERIODS.map(p => {
+                      const active = fastPeriod === p;
+                      return (
+                        <Pressable
+                          key={p}
+                          onPress={() => setFastPeriod(p)}
+                          style={[
+                            styles.periodPill,
+                            {
+                              borderColor: active ? colors.brandPrimary : colors.borderStrong,
+                              backgroundColor: active ? colors.brandPrimarySoft : 'transparent',
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.periodText,
+                              { color: active ? colors.brandPrimary : colors.textSecondary },
+                            ]}
+                          >
+                            {p}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <TextInput
+                    value={fastPurpose}
+                    onChangeText={setFastPurpose}
+                    placeholder="Qual é o seu propósito de jejum diante de Deus?"
+                    placeholderTextColor={colors.textMuted}
+                    style={[styles.input, { backgroundColor: colors.bgWarm, color: colors.textPrimary }]}
+                  />
+                  <Pressable
+                    onPress={handleAddFasting}
+                    style={[styles.primaryBtn, { backgroundColor: colors.textPrimary }]}
+                  >
+                    <Text style={[styles.primaryBtnText, { color: colors.bgCanvas }]}>
+                      Consagrar Propósito 🕊️
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+
+              {fastingLogs.length > 0 ? (
+                fastingLogs.slice(0, 4).map(f => (
+                  <View
+                    key={f.id}
+                    style={[styles.fastRow, { borderTopColor: colors.borderSubtle }]}
+                  >
+                    <Text style={[styles.fastTitle, { color: colors.textPrimary }]}>
+                      🕊️ {f.purpose}
+                    </Text>
+                    <Text style={[styles.metaMuted, { color: colors.textMuted }]}>
+                      {f.period} · {f.date}
+                    </Text>
+                  </View>
+                ))
+              ) : (
+                <Text style={[styles.metaMuted, { color: colors.textMuted, marginTop: 6 }]}>
+                  “Quando jejuardes... teu Pai, que vê em secreto, te recompensará.” — Mt 6:18
+                </Text>
+              )}
+            </View>
           </FadeInView>
         )}
 
-        {/* INTERCESSÃO */}
+        {/* ================= MURAL DE INTERCESSÃO ================= */}
         {subTab === 'mural' && (
           <FadeInView>
             <View
@@ -326,7 +613,21 @@ export const AltarScreen: React.FC = () => {
                   { backgroundColor: colors.bgSurface, borderColor: 'rgba(207, 165, 98, 0.25)' },
                 ]}
               >
-                <Text style={[styles.prayerAuthor, { color: colors.textPrimary }]}>{pr.author}</Text>
+                <View style={styles.rowBetween}>
+                  <Text style={[styles.prayerAuthor, { color: colors.textPrimary }]}>{pr.author}</Text>
+                  {pr.createdAtLabel ? (
+                    <Text style={[styles.metaMuted, { color: colors.textMuted }]}>
+                      {pr.createdAtLabel}
+                    </Text>
+                  ) : null}
+                </View>
+
+                {pr.prayedByHosts && (
+                  <Text style={[styles.hostsSeal, { color: colors.brandPrimary }]}>
+                    ♥ Rai &amp; Lu oraram por você
+                  </Text>
+                )}
+
                 <Text style={[styles.prayerText, { color: colors.textSecondary }]}>{pr.text}</Text>
                 <Pressable
                   onPress={() => togglePrayedFor(pr.id)}
@@ -349,6 +650,26 @@ export const AltarScreen: React.FC = () => {
                 </Pressable>
               </View>
             ))}
+
+            {/* Atalhos limpos para Testemunhos e Caixinha */}
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
+              <Pressable
+                onPress={() => setCommunityModalTab('testimonies')}
+                style={[styles.communityBtn, { backgroundColor: colors.bgWarm }]}
+              >
+                <Text style={[styles.communityBtnText, { color: colors.textPrimary }]}>
+                  ✨ Testemunhos
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setCommunityModalTab('questions')}
+                style={[styles.communityBtn, { backgroundColor: colors.bgWarm }]}
+              >
+                <Text style={[styles.communityBtnText, { color: colors.textPrimary }]}>
+                  💬 Pergunte ao Rai &amp; Lu
+                </Text>
+              </Pressable>
+            </View>
           </FadeInView>
         )}
       </ScrollView>
@@ -370,7 +691,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(229, 192, 123, 0.35)',
-    marginBottom: 22,
+    marginBottom: 16,
   },
   coupleKicker: {
     fontFamily: FONTS.uiBold,
@@ -387,9 +708,36 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 30,
   },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  partnerSyncNote: {
+    fontFamily: FONTS.uiSemi,
+    fontSize: 11.5,
+    color: '#F2D79B',
+    marginTop: 12,
+  },
+  pairCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 14,
+  },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   blockLabel: { fontFamily: FONTS.uiBold, fontSize: 10.5, letterSpacing: 1.2 },
   linkText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
+  goalRow: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 12,
+    marginBottom: 8,
+    gap: 8,
+  },
+  goalText: { fontFamily: FONTS.uiRegular, fontSize: 13.5, lineHeight: 19 },
+  answerBtn: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: RADII.pill,
+    borderWidth: 1,
+  },
+  answerBtnText: { fontFamily: FONTS.uiSemi, fontSize: 11.5 },
   composerCard: {
     borderRadius: 18,
     borderWidth: 1,
@@ -405,7 +753,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   primaryBtn: {
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: RADII.pill,
     alignSelf: 'flex-end',
@@ -464,7 +812,13 @@ const styles = StyleSheet.create({
   },
   ghostLightText: { fontFamily: FONTS.uiMedium, fontSize: 13, color: '#F3EEE6' },
   agendaNote: { fontFamily: FONTS.uiRegular, fontSize: 12.5, textAlign: 'center' },
+  periodRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
+  periodPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: RADII.pill, borderWidth: 1 },
+  periodText: { fontFamily: FONTS.uiSemi, fontSize: 11.5 },
+  fastRow: { paddingTop: 10, marginTop: 10, borderTopWidth: 1 },
+  fastTitle: { fontFamily: FONTS.uiMedium, fontSize: 13, marginBottom: 2 },
   prayerAuthor: { fontFamily: FONTS.uiSemi, fontSize: 13.5 },
+  hostsSeal: { fontFamily: FONTS.uiSemi, fontSize: 11.5, marginTop: 2 },
   prayerText: { fontFamily: FONTS.uiRegular, fontSize: 13.5, lineHeight: 20, marginVertical: 7 },
   prayAction: {
     alignSelf: 'flex-start',
@@ -474,4 +828,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   prayActionText: { fontFamily: FONTS.uiSemi, fontSize: 12 },
+  communityBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: RADII.lg,
+    alignItems: 'center',
+  },
+  communityBtnText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
 });

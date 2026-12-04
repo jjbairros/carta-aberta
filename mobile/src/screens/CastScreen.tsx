@@ -18,12 +18,21 @@ import { EpisodeItem, SERIES_CATALOG, SeriesKey } from '../data/ministryContent'
 import { sortEpisodesChronologically } from '../services/youtubeService';
 import { FadeInView } from '../components/SacredAtmosphere';
 
-type ViewMode = 'chronological' | 'series';
+type ViewMode = 'chronological' | 'series' | 'saved';
 type SortDirection = 'newest' | 'oldest';
 
 export const CastScreen: React.FC = () => {
   const { colors } = useTheme();
-  const { channelEpisodes, openEpisode, toggleVigiliaReminder, vigiliaReminded } = useApp();
+  const {
+    channelEpisodes,
+    watchedEpisodeIds,
+    favoriteEpisodeIds,
+    toggleWatchedEpisode,
+    toggleFavoriteEpisode,
+    openEpisode,
+    toggleVigiliaReminder,
+    vigiliaReminded,
+  } = useApp();
 
   const [viewMode, setViewMode] = useState<ViewMode>('chronological');
   const [sortDir, setSortDir] = useState<SortDirection>('newest');
@@ -33,6 +42,7 @@ export const CastScreen: React.FC = () => {
   const filteredEpisodes = useMemo(() => {
     const q = query.trim().toLowerCase();
     const base = channelEpisodes.filter(ep => {
+      if (viewMode === 'saved' && !favoriteEpisodeIds.includes(ep.id)) return false;
       if (!q) return true;
       return (
         ep.title.toLowerCase().includes(q) ||
@@ -41,7 +51,7 @@ export const CastScreen: React.FC = () => {
       );
     });
     return sortEpisodesChronologically(base, sortDir);
-  }, [channelEpisodes, query, sortDir]);
+  }, [channelEpisodes, query, sortDir, viewMode, favoriteEpisodeIds]);
 
   const groupedBySeries = useMemo(() => {
     return SERIES_CATALOG.map(series => ({
@@ -54,56 +64,95 @@ export const CastScreen: React.FC = () => {
     setCollapsedSeries(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const renderEpisodeRow = (ep: EpisodeItem) => (
-    <Pressable
-      key={ep.id}
-      onPress={() => openEpisode(ep)}
-      style={[
-        styles.epCard,
-        {
-          backgroundColor: colors.bgSurface,
-          borderColor: 'rgba(207, 165, 98, 0.25)',
-        },
-      ]}
-    >
-      <View style={styles.thumbWrap}>
-        {ep.thumbnailUrl ? (
-          <Image source={{ uri: ep.thumbnailUrl }} style={styles.thumbImg} resizeMode="cover" />
-        ) : (
-          <LinearGradient colors={['#161B24', '#332518']} style={styles.thumbGrad}>
-            <Text style={styles.thumbCode}>{ep.code}</Text>
-          </LinearGradient>
-        )}
-        <View style={styles.miniPlay}>
-          <Ionicons name="play" size={11} color="#16120D" style={{ marginLeft: 1 }} />
+  const renderEpisodeRow = (ep: EpisodeItem) => {
+    const isWatched = watchedEpisodeIds.includes(ep.id);
+    const isFav = favoriteEpisodeIds.includes(ep.id);
+    return (
+      <Pressable
+        key={ep.id}
+        onPress={() => openEpisode(ep)}
+        style={[
+          styles.epCard,
+          {
+            backgroundColor: colors.bgSurface,
+            borderColor: isWatched ? 'rgba(207, 165, 98, 0.5)' : 'rgba(207, 165, 98, 0.25)',
+          },
+        ]}
+      >
+        <View style={styles.thumbWrap}>
+          {ep.thumbnailUrl ? (
+            <Image source={{ uri: ep.thumbnailUrl }} style={styles.thumbImg} resizeMode="cover" />
+          ) : (
+            <LinearGradient colors={['#161B24', '#332518']} style={styles.thumbGrad}>
+              <Text style={styles.thumbCode}>{ep.code}</Text>
+            </LinearGradient>
+          )}
+          <View style={styles.miniPlay}>
+            <Ionicons name="play" size={11} color="#16120D" style={{ marginLeft: 1 }} />
+          </View>
         </View>
-      </View>
 
-      <View style={{ flex: 1 }}>
-        <Text numberOfLines={2} style={[styles.epTitle, { color: colors.textPrimary }]}>
-          {ep.title}
-        </Text>
-        <Text style={[styles.epSub, { color: colors.textMuted }]}>
-          {ep.isScheduled ? '📅 Programada · ' : ''}
-          {ep.publishedLabel} · {ep.duration}
-        </Text>
+        <View style={{ flex: 1 }}>
+          <Text numberOfLines={2} style={[styles.epTitle, { color: colors.textPrimary }]}>
+            {ep.title}
+          </Text>
+          <Text style={[styles.epSub, { color: colors.textMuted }]}>
+            {ep.isScheduled ? '📅 Programada · ' : ''}
+            {ep.publishedLabel} · {ep.duration}
+          </Text>
 
-        {ep.isScheduled && (
-          <Pressable
-            onPress={e => {
-              e.stopPropagation();
-              toggleVigiliaReminder();
-            }}
-            style={styles.remindInline}
-          >
-            <Text style={[styles.remindInlineText, { color: colors.brandPrimary }]}>
-              {vigiliaReminded ? '🔔 Lembrete ativado' : '🔔 Avisar ao vivo'}
-            </Text>
-          </Pressable>
-        )}
-      </View>
-    </Pressable>
-  );
+          <View style={styles.epMetaActions}>
+            <Pressable
+              onPress={e => {
+                e.stopPropagation();
+                toggleWatchedEpisode(ep.id);
+              }}
+              hitSlop={6}
+            >
+              <Text
+                style={[
+                  styles.microAction,
+                  { color: isWatched ? colors.brandPrimary : colors.textMuted },
+                ]}
+              >
+                {isWatched ? '✓ Assistido' : '○ Marcar visto'}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={e => {
+                e.stopPropagation();
+                toggleFavoriteEpisode(ep.id);
+              }}
+              hitSlop={6}
+            >
+              <Text
+                style={[
+                  styles.microAction,
+                  { color: isFav ? colors.brandPrimary : colors.textMuted },
+                ]}
+              >
+                {isFav ? '⭐ Salvo' : '☆ Salvar'}
+              </Text>
+            </Pressable>
+
+            {ep.isScheduled && (
+              <Pressable
+                onPress={e => {
+                  e.stopPropagation();
+                  toggleVigiliaReminder();
+                }}
+              >
+                <Text style={[styles.microAction, { color: colors.brandPrimary }]}>
+                  {vigiliaReminded ? '🔔 Ativo' : '🔔 Lembrar'}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        </View>
+      </Pressable>
+    );
+  };
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgCanvas }]}>
@@ -122,47 +171,39 @@ export const CastScreen: React.FC = () => {
           )}
         </View>
 
-        {/* Alternador: Cronológico | Por Séries */}
+        {/* Alternador: Cronológico | Por Séries | Salvos */}
         <View style={[styles.modeTabs, { borderBottomColor: colors.borderSubtle }]}>
-          <Pressable
-            onPress={() => setViewMode('chronological')}
-            style={[
-              styles.modeTab,
-              viewMode === 'chronological' && {
-                borderBottomColor: colors.brandPrimary,
-                borderBottomWidth: 2,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.modeTabText,
-                { color: viewMode === 'chronological' ? colors.textPrimary : colors.textMuted },
-              ]}
-            >
-              🕒 Cronológico
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => setViewMode('series')}
-            style={[
-              styles.modeTab,
-              viewMode === 'series' && {
-                borderBottomColor: colors.brandPrimary,
-                borderBottomWidth: 2,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.modeTabText,
-                { color: viewMode === 'series' ? colors.textPrimary : colors.textMuted },
-              ]}
-            >
-              📚 Por Séries
-            </Text>
-          </Pressable>
+          {(
+            [
+              { key: 'chronological', label: '🕒 Cronológico' },
+              { key: 'series', label: '📚 Séries' },
+              { key: 'saved', label: `⭐ Salvos (${favoriteEpisodeIds.length})` },
+            ] as { key: ViewMode; label: string }[]
+          ).map(tab => {
+            const active = viewMode === tab.key;
+            return (
+              <Pressable
+                key={tab.key}
+                onPress={() => setViewMode(tab.key)}
+                style={[
+                  styles.modeTab,
+                  active && {
+                    borderBottomColor: colors.brandPrimary,
+                    borderBottomWidth: 2,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.modeTabText,
+                    { color: active ? colors.textPrimary : colors.textMuted },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         <View style={[styles.searchBox, { backgroundColor: colors.bgWarm }]}>
@@ -182,7 +223,16 @@ export const CastScreen: React.FC = () => {
         </View>
 
         <FadeInView>
-          {viewMode === 'chronological' && filteredEpisodes.map(renderEpisodeRow)}
+          {(viewMode === 'chronological' || viewMode === 'saved') &&
+            (filteredEpisodes.length > 0 ? (
+              filteredEpisodes.map(renderEpisodeRow)
+            ) : (
+              <Text style={[styles.emptyMsg, { color: colors.textMuted }]}>
+                {viewMode === 'saved'
+                  ? 'Toque em “☆ Salvar” em qualquer vídeo para montar sua lista favorita.'
+                  : 'Nenhum vídeo encontrado para esta busca.'}
+              </Text>
+            ))}
 
           {viewMode === 'series' &&
             groupedBySeries.map(({ series, items }) => {
@@ -229,9 +279,9 @@ const styles = StyleSheet.create({
   screenTitle: { fontFamily: FONTS.display, fontSize: 30, lineHeight: 34 },
   sortBtn: { paddingVertical: 4 },
   sortText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
-  modeTabs: { flexDirection: 'row', borderBottomWidth: 1, marginBottom: 14, gap: 24 },
+  modeTabs: { flexDirection: 'row', borderBottomWidth: 1, marginBottom: 14, gap: 18 },
   modeTab: { paddingBottom: 10 },
-  modeTabText: { fontFamily: FONTS.uiSemi, fontSize: 13.5 },
+  modeTabText: { fontFamily: FONTS.uiSemi, fontSize: 13 },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -269,7 +319,7 @@ const styles = StyleSheet.create({
   },
   thumbWrap: {
     width: 96,
-    height: 58,
+    height: 60,
     borderRadius: 10,
     overflow: 'hidden',
     backgroundColor: '#151922',
@@ -288,8 +338,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  epTitle: { fontFamily: FONTS.uiSemi, fontSize: 13.5, lineHeight: 18, marginBottom: 4 },
+  epTitle: { fontFamily: FONTS.uiSemi, fontSize: 13.5, lineHeight: 18, marginBottom: 3 },
   epSub: { fontFamily: FONTS.uiRegular, fontSize: 11 },
-  remindInline: { marginTop: 5 },
-  remindInlineText: { fontFamily: FONTS.uiSemi, fontSize: 11.5 },
+  epMetaActions: { flexDirection: 'row', gap: 12, marginTop: 5, flexWrap: 'wrap' },
+  microAction: { fontFamily: FONTS.uiSemi, fontSize: 11 },
+  emptyMsg: { fontFamily: FONTS.uiRegular, fontSize: 13, textAlign: 'center', marginTop: 26 },
 });

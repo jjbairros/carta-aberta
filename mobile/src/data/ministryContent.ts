@@ -129,6 +129,32 @@ export interface PrayerRequest {
   text: string;
   count: number;
   prayed: boolean;
+  prayedByHosts?: boolean;
+  createdAtLabel?: string;
+}
+
+export interface GuidedPlanStep {
+  day: number;
+  title: string;
+  verseRef: string;
+  action: string;
+}
+
+export interface GuidedPlan {
+  id: string;
+  category: 'eles' | 'elas' | 'casal';
+  track: TrackKey;
+  badge: string;
+  title: string;
+  subtitle: string;
+  totalDays: number;
+  hasSosButton?: boolean;
+  steps: GuidedPlanStep[];
+}
+
+export interface StudyGuide {
+  summaryPoints: string[];
+  reflectionQuestions: string[];
 }
 
 export interface JournalNote {
@@ -1093,3 +1119,169 @@ export const INITIAL_JOURNAL_NOTES: JournalNote[] = [
     text: 'Senhor, que a nossa casa seja um altar vivo. Ensina-nos a ouvir a Tua voz e não outras vozes (1 Reis 13).',
   },
 ];
+
+// ============================================================================
+// PLANOS GUIADOS DE 14 E 21 DIAS (CHECK-INS INTERATIVOS)
+// ============================================================================
+function buildPlanSteps(seed: { title: string; verseRef: string; action: string }[], totalDays: number): GuidedPlanStep[] {
+  return Array.from({ length: totalDays }, (_, i) => {
+    const base = seed[i % seed.length];
+    return {
+      day: i + 1,
+      title: i < seed.length ? base.title : `Dia ${i + 1}: ${base.title}`,
+      verseRef: base.verseRef,
+      action: base.action,
+    };
+  });
+}
+
+export const GUIDED_PLANS: GuidedPlan[] = [
+  {
+    id: 'plan-eles-21',
+    category: 'eles',
+    track: 'eles',
+    badge: '21 Dias · Dele para Eles (Rai)',
+    title: 'Homem Segundo o Coração de Deus',
+    subtitle: 'Disciplina espiritual, tricotomia (espírito, alma e corpo) e liderança servidora no lar.',
+    totalDays: 21,
+    steps: buildPlanSteps(
+      [
+        { title: 'Coração ensinável diante da Palavra', verseRef: '1 Samuel 13:14 ARA', action: 'Ore 5 min pedindo a Deus onde você precisa corrigir a rota hoje.' },
+        { title: 'O espírito governando a alma e o corpo', verseRef: '1 Ts 5:23 ARA', action: 'Recuse um impulso de impaciência hoje e responda com mansidão.' },
+        { title: 'Autoridade sem autoritarismo', verseRef: '1 Co 16:13-14 ARA', action: 'Sirva alguém da sua casa em algo prático sem esperar elogios.' },
+        { title: 'Vigiar os olhos e a mente', verseRef: 'Salmos 101:3 ARA', action: 'Faça um jejum de redes sociais por 2 horas e leia 1 capítulo de Provérbios.' },
+        { title: 'Sacerdócio à mesa', verseRef: 'Josué 24:15 ARA', action: 'Conduza uma breve oração de gratidão em casa hoje.' },
+        { title: 'Firmeza nas batalhas em secreto', verseRef: 'Mateus 6:6 ARA', action: 'Reserve 10 min no quarto fechado só com Deus antes de dormir.' },
+        { title: 'Honra e escuta ativa', verseRef: 'Efésios 5:25 ARA', action: 'Ouça sem interromper quem você ama por 10 minutos hoje.' },
+      ],
+      21
+    ),
+  },
+  {
+    id: 'plan-pureza-21',
+    category: 'eles',
+    track: 'eles',
+    badge: '21 Dias · Firmeza no Secreto (Rai)',
+    title: 'Desintoxicação & Pureza',
+    subtitle: 'Plano discreto de 21 dias com passos diários e botão SOS para vencer tentações com a graça de Cristo.',
+    totalDays: 21,
+    hasSosButton: true,
+    steps: buildPlanSteps(
+      [
+        { title: 'Filho, não escravo', verseRef: 'Gálatas 4:7 ARA', action: 'Declare hoje: “Não paro por medo, paro por amor ao Pai.”' },
+        { title: 'Identificando gatilhos de cansaço', verseRef: '1 Pedro 5:8 ARA', action: 'Deixe o celular fora do quarto ou longe da cama esta noite.' },
+        { title: 'Renovação da mente pela Palavra', verseRef: 'Romanos 12:2 ARA', action: 'Leia Filipenses 4:8 em voz alta sempre que vier um pensamento invasivo.' },
+        { title: 'Fugir e buscar refúgio', verseRef: '2 Timóteo 2:22 ARA', action: 'Troque o tempo ocioso por uma caminhada ou episódio do Cast.' },
+        { title: 'Prestação de contas e luz', verseRef: 'Tiago 5:16 ARA', action: 'Peça oração anônima no Mural de Intercessão hoje.' },
+      ],
+      21
+    ),
+  },
+  {
+    id: 'plan-elas-14',
+    category: 'elas',
+    track: 'elas',
+    badge: '14 Dias · Dele para Elas (Lu)',
+    title: 'Livre da Religiosidade & Identidade',
+    subtitle: 'Troque o peso da culpa religiosa pelo descanso e intimidade direta com Jesus.',
+    totalDays: 14,
+    steps: buildPlanSteps(
+      [
+        { title: 'Relacionamento direto com Jesus', verseRef: 'Hebreus 4:16 ARA', action: 'Converse com Deus hoje com suas próprias palavras, sem fórmulas.' },
+        { title: 'Descanso para a alma cansada', verseRef: 'Mateus 11:28-30 ARA', action: 'Escreva na Minha Carta um peso que você entrega a Jesus hoje.' },
+        { title: 'Madeira de acácia revestida de ouro', verseRef: '2 Co 4:7 ARA', action: 'Agradeça a Deus pelo processo que Ele está moldando em você.' },
+        { title: 'Liberação de perdão que destrava', verseRef: 'Efésios 4:32 ARA', action: 'Ore abençoando o nome de alguém que te feriu no passado.' },
+        { title: 'Mulher sábia edifica o lar', verseRef: 'Provérbios 14:1 ARA', action: 'Envie uma palavra de encorajamento e paz para alguém da sua família.' },
+        { title: 'Submissão à luz da Palavra', verseRef: 'Efésios 5:21 ARA', action: 'Medite no amor de Cristo que honra e valoriza sua identidade.' },
+        { title: 'Voltando a Betel', verseRef: 'Gênesis 35:3 ARA', action: 'Relembre uma oração que Deus já respondeu e registre em Memórias de Betel.' },
+      ],
+      14
+    ),
+  },
+  {
+    id: 'plan-casal-21',
+    category: 'casal',
+    track: 'casal',
+    badge: '21 Dias · Cordão de Três Dobras',
+    title: 'Oração e Altar no Lar',
+    subtitle: '21 dias simples para marido e esposa orarem juntos, fortalecerem o respeito e ouvirem o coração um do outro.',
+    totalDays: 21,
+    steps: buildPlanSteps(
+      [
+        { title: 'O Cordão de Três Dobras', verseRef: 'Eclesiastes 4:12 ARA', action: 'Deem as mãos por 2 minutos hoje e entreguem a semana a Cristo.' },
+        { title: 'Ouvir vs. Escutar na prática', verseRef: 'Tiago 1:19 ARA', action: 'Pergunte: “Como está o seu coração hoje?” e apenas escute.' },
+        { title: 'Respeito sem limites', verseRef: 'Efésios 5:33 ARA', action: 'Envie uma Carta Aberta no Altar agradecendo por uma virtude do cônjuge.' },
+        { title: 'Perdão rápido antes do pôr do sol', verseRef: 'Efésios 4:26 ARA', action: 'Não deixem nenhuma mágoa dormir com vocês hoje.' },
+        { title: 'Oração pelos filhos e pela casa', verseRef: 'Provérbios 22:6 ARA', action: 'Cadastrem juntos um novo Alvo de Oração da Família na aba Altar.' },
+        { title: 'Mesa sem celular', verseRef: 'Salmos 128:3 ARA', action: 'Façam uma refeição juntos hoje com os celulares guardados.' },
+        { title: 'Gratidão pela aliança', verseRef: '1 Ts 5:18 ARA', action: 'Compartilhem uma memória feliz do casamento e agradeçam a Deus.' },
+      ],
+      21
+    ),
+  },
+];
+
+// ============================================================================
+// GUIA DE ESTUDO AUTOMÁTICO POR EPISÓDIO & PARSER DE CAPÍTULOS DO YOUTUBE
+// ============================================================================
+export function parseChapterSeconds(timeStr: string): number {
+  const parts = String(timeStr || '0:00')
+    .split(':')
+    .map(n => parseInt(n, 10) || 0);
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  return parts[0] || 0;
+}
+
+export function getStudyGuideForEpisode(ep: EpisodeItem): StudyGuide {
+  if (ep.track === 'eles') {
+    return {
+      summaryPoints: [
+        'O homem segundo o coração de Deus não é perfeito, mas mantém um coração ensinável diante da Palavra.',
+        'Espírito conectado a Cristo governa a alma e educa o corpo — vencendo impulsos e passividade.',
+        'Liderança bíblica no lar é serviço, escuta e firmeza mansa, nunca autoritarismo.',
+      ],
+      reflectionQuestions: [
+        'Em qual área da sua casa Deus está te chamando hoje para assumir o sacerdócio com amor?',
+        'Qual hábito precisa ser ajustado nesta semana para você guardar mais tempo no secreto com Deus?',
+      ],
+    };
+  }
+  if (ep.track === 'elas') {
+    return {
+      summaryPoints: [
+        'A fé verdadeira nasce da identidade de filha amada, não do medo ou culpa religiosa.',
+        'Você tem acesso direto a Jesus — o relacionamento diário traz clareza onde a ansiedade confunde.',
+        'Liberar perdão e descansar no processo de Deus restaura a paz no coração e na casa.',
+      ],
+      reflectionQuestions: [
+        'Qual peso de religiosidade ou autocobrança você pode entregar aos pés de Jesus hoje?',
+        'Como você pode cultivar um momento real e leve de intimidade com Deus na sua rotina?',
+      ],
+    };
+  }
+  if (ep.track === 'vigilia') {
+    return {
+      summaryPoints: [
+        'Separar a madrugada ou o meio-dia para orar realinha nossa casa à direção de Deus.',
+        'A Palavra de Deus é lâmpada prática para decisões da família e proteção espiritual do lar.',
+        'A oração perseverante gera Memórias de Betel — marcos de fidelidade que fortalecem nossa fé.',
+      ],
+      reflectionQuestions: [
+        'Qual pedido específico da sua família você vai colocar diante de Deus nesta vigília?',
+        'O que Deus já respondeu no passado que renova sua confiança para o hoje?',
+      ],
+    };
+  }
+  return {
+    summaryPoints: [
+      'Quando Cristo é a terceira dobra, o casamento encontra graça até nos dias de cansaço.',
+      'Respeito e escuta verdadeira transformam a casa de um lugar de cobranças em um verdadeiro altar.',
+      'Orar juntos e conversar à mesa sem distrações protege a aliança e abençoa as próximas gerações.',
+    ],
+    reflectionQuestions: [
+      'Qual atitude prática de honra ou escuta podemos viver em casa ainda hoje?',
+      'Como podemos proteger 10 minutos desta semana para orar de mãos dadas pelo nosso lar?',
+    ],
+  };
+}

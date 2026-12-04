@@ -1,8 +1,11 @@
 /* ==========================================================================
-   PAINEL ADMINISTRATIVO RAI & LU — LÓGICA & PERSISTÊNCIA LOCAL
+   PAINEL ADMINISTRATIVO RAI & LU — INTEGRADO À API REAL DO CARTA ABERTA
    ========================================================================== */
 
-const STORAGE_KEY = 'carta_aberta_admin_state_v2';
+const STORAGE_KEY = 'carta_aberta_admin_state_v3';
+const PIN_STORAGE_KEY = 'carta_aberta_admin_pin';
+const IS_LIVE_HTTP = typeof window !== 'undefined' && window.location.protocol.startsWith('http');
+const API_BASE = IS_LIVE_HTTP ? window.location.origin : '';
 
 const DEFAULT_STATE = {
   isLiveNow: false,
@@ -74,24 +77,6 @@ const DEFAULT_STATE = {
       duration: '1:03:48',
       scripture: 'Mateus 11:28-30',
       youtubeId: 'cartabertacast_elas1'
-    },
-    {
-      id: 'e5',
-      code: '#15',
-      track: 'elas',
-      title: 'PODCAST #15 — Falta de Perdão',
-      duration: '1:18:28',
-      scripture: 'Efésios 4:31-32',
-      youtubeId: 'cartabertacast_15'
-    },
-    {
-      id: 'e6',
-      code: 'LIVE',
-      track: 'vigilia',
-      title: 'Live de Oração: Lucas 3 (Momentos até o Natal)',
-      duration: '21:23',
-      scripture: 'Lucas 3',
-      youtubeId: 'cartabertacast_lucas3'
     }
   ],
   lives: [
@@ -108,84 +93,25 @@ const DEFAULT_STATE = {
       when: 'Quarta-feira · 12:00',
       title: 'Live de Oração no Lar (Meio-dia)',
       push: 'Pausa no meio do dia para orar pelo seu lar com Rai & Lu.'
-    },
-    {
-      id: 'lv3',
-      track: 'vigilia',
-      when: 'Diário · Série Natal',
-      title: 'Evangelho de Lucas: Momentos até a Véspera de Natal',
-      push: 'Capítulo do dia liberado na Série Lucas até o Natal.'
     }
   ],
-  notifications: [
-    {
-      id: 'nt1',
-      kind: 'scheduled',
-      audience: 'all',
-      title: 'Live Programada: Quarta Vigília (03:00 AM)',
-      body: 'Rai & Lu programaram “Buscando Deus na Madrugada — Lucas 4 e Quarta Vigília”. Ative seu lembrete suave!',
-      when: 'Sexta · 03:00 AM',
-      action: 'open_altar'
-    },
-    {
-      id: 'nt2',
-      kind: 'custom',
-      audience: 'casal',
-      title: 'Palavra no coração do Rai & da Lu ♥',
-      body: '“Não pare de orar pela sua casa hoje! Separamos um Momento Diário especial sobre Eclesiastes 4:12.”',
-      when: 'Ontem · 19:30',
-      action: 'open_devotional'
-    },
-    {
-      id: 'nt3',
-      kind: 'live_now',
-      audience: 'all',
-      title: '🔴 Rai & Lu estão AO VIVO agora: Lucas 3',
-      body: 'Momentos de oração e palavra até a véspera de Natal. Clique para entrar na transmissão!',
-      when: '03 Dez · 12:00',
-      action: 'open_youtube'
-    }
-  ],
-  prayers: [
-    {
-      id: 'p1',
-      author: 'Marcos (Anônimo)',
-      category: 'Libertação',
-      track: 'eles',
-      content: 'Peço oração para permanecer firme no plano de 21 dias vencendo a pornografia. Quero honrar minha esposa e ser um homem segundo o coração de Deus.',
-      status: 'pending',
-      prayedByHosts: false,
-      count: 0
-    },
-    {
-      id: 'p2',
-      author: 'Irmã Ana Paula',
-      category: 'Casamento',
-      track: 'casal',
-      content: 'Peço oração para restaurar o diálogo e o respeito no meu casamento. Estamos começando a orar juntos em casa.',
-      status: 'approved',
-      prayedByHosts: true,
-      count: 14
-    },
-    {
-      id: 'p3',
-      author: 'Família Oliveira',
-      category: 'Filhos',
-      track: 'vigilia',
-      content: 'Orem por sabedoria na criação dos nossos dois filhos adolescentes e paz dentro de casa.',
-      status: 'approved',
-      prayedByHosts: false,
-      count: 19
-    }
-  ]
+  notifications: [],
+  prayers: [],
+  testimonies: [],
+  questions: [],
+  polls: [],
+  members: [],
+  memberStats: { total: 0, homens: 0, mulheres: 0, casados: 0, whatsappOptIn: 0 }
 };
 
 let state = loadState();
+let adminPin = sessionStorage.getItem(PIN_STORAGE_KEY) || '';
+let apiConnected = false;
 
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
   } catch {
     // fallback
   }
@@ -201,19 +127,154 @@ function saveState() {
   renderAll();
 }
 
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+async function adminFetch(path, options = {}) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Admin-Pin': adminPin,
+      ...(options.headers || {})
+    }
+  });
+  if (res.status === 401) {
+    apiConnected = false;
+    updateApiPill('🔐 Informe o PIN');
+    openPinModal('PIN necessário ou expirado.');
+    throw new Error('Unauthorized');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Erro na API');
+  return data;
+}
+
+function updateApiPill(text) {
+  const el = document.getElementById('apiStatusPill');
+  if (el) el.textContent = text;
+}
+
+function openPinModal(errText = '') {
+  const overlay = document.getElementById('pinOverlay');
+  const errEl = document.getElementById('pinErrorMsg');
+  if (errEl) errEl.textContent = errText;
+  if (overlay) overlay.classList.add('open');
+  const input = document.getElementById('adminPinInput');
+  if (input) setTimeout(() => input.focus(), 60);
+}
+
+function closePinModal() {
+  const overlay = document.getElementById('pinOverlay');
+  if (overlay) overlay.classList.remove('open');
+}
+
+async function submitAdminPin() {
+  const input = document.getElementById('adminPinInput');
+  const errEl = document.getElementById('pinErrorMsg');
+  const pin = (input?.value || '').trim();
+  if (!pin) {
+    if (errEl) errEl.textContent = 'Digite o PIN administrativo.';
+    return;
+  }
+  try {
+    const res = await fetch(`${API_BASE}/api/admin/auth`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin })
+    });
+    if (!res.ok) {
+      if (errEl) errEl.textContent = 'PIN incorreto. Tente novamente.';
+      return;
+    }
+    adminPin = pin;
+    sessionStorage.setItem(PIN_STORAGE_KEY, pin);
+    closePinModal();
+    await syncFromServer();
+    await loadMembersFromServer();
+    showToast('Conectado ao servidor Carta Aberta! ✨');
+  } catch {
+    if (errEl) errEl.textContent = 'Não foi possível validar o PIN agora.';
+  }
+}
+
+async function syncFromServer() {
+  if (!IS_LIVE_HTTP) {
+    updateApiPill('🟡 Modo Local (file://)');
+    renderAll();
+    return;
+  }
+  if (!adminPin) {
+    openPinModal('');
+    return;
+  }
+  try {
+    const data = await adminFetch('/api/admin/overview');
+    apiConnected = true;
+    updateApiPill('🟢 Conectado à API ao vivo');
+    state.isLiveNow = Boolean(data.liveOverride?.isLive);
+    state.notifications = data.notifications || [];
+    state.prayers = (data.prayers || []).filter(p => p.status !== 'archived');
+    state.testimonies = (data.testimonies || []).filter(t => t.status !== 'archived');
+    state.questions = (data.questions || []).filter(q => q.status !== 'archived');
+    state.polls = data.polls || [];
+    state.memberStats = data.memberStats || state.memberStats;
+    saveState();
+  } catch {
+    // já tratado em adminFetch
+  }
+}
+
+async function loadMembersFromServer() {
+  if (!IS_LIVE_HTTP || !adminPin) return;
+  const params = new URLSearchParams();
+  const gender = document.getElementById('filterGender')?.value || '';
+  const marital = document.getElementById('filterMarital')?.value || '';
+  const waOnly = document.getElementById('filterWaOptIn')?.checked ? 'true' : '';
+  const q = document.getElementById('filterMemberQuery')?.value.trim() || '';
+  if (gender) params.set('gender', gender);
+  if (marital) params.set('maritalStatus', marital);
+  if (waOnly) params.set('whatsappOptIn', 'true');
+  if (q) params.set('q', q);
+
+  try {
+    const data = await adminFetch(`/api/admin/members?${params.toString()}`);
+    state.members = data.members || [];
+    renderMembersTable();
+  } catch {
+    // ignore
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.addEventListener('click', () => switchPane(btn.dataset.pane));
   });
-
   document.getElementById('adminThemeBtn').addEventListener('click', toggleAdminTheme);
   renderAll();
+
+  if (IS_LIVE_HTTP) {
+    if (adminPin) {
+      syncFromServer().then(() => loadMembersFromServer());
+    } else {
+      openPinModal('');
+    }
+  } else {
+    updateApiPill('🟡 Modo Local (Demo)');
+  }
 });
 
 function switchPane(pane) {
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.pane === pane));
   document.querySelectorAll('.view-pane').forEach(v => v.classList.remove('active'));
-  document.getElementById(`pane-${pane}`).classList.add('active');
+  const target = document.getElementById(`pane-${pane}`);
+  if (target) target.classList.add('active');
+  if (pane === 'members') loadMembersFromServer();
 }
 
 function toggleAdminTheme() {
@@ -224,30 +285,44 @@ function toggleAdminTheme() {
     next === 'dark' ? '☀️ Modo Pergaminho' : '🌙 Modo Quarta Vigília';
 }
 
-function renderAll() {
-  // Counters
-  const pendingCount = state.prayers.filter(p => p.status === 'pending').length;
-  document.getElementById('navCountDev').textContent = state.devotionals.length;
-  document.getElementById('navCountEp').textContent = state.episodes.length;
-  document.getElementById('navCountLives').textContent = state.lives.length;
-  const navNotifs = document.getElementById('navCountNotifs');
-  if (navNotifs) navNotifs.textContent = (state.notifications || []).length;
-  document.getElementById('navCountPrayers').textContent = state.prayers.length;
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = String(val);
+}
 
-  document.getElementById('kpiDev').textContent = state.devotionals.length;
-  document.getElementById('kpiEp').textContent = state.episodes.length;
-  document.getElementById('kpiLives').textContent = state.lives.length;
-  document.getElementById('kpiPending').textContent = pendingCount;
+function renderAll() {
+  const pendingCount = (state.prayers || []).filter(p => p.status === 'pending').length;
+  setText('navCountDev', state.devotionals.length);
+  setText('navCountEp', state.episodes.length);
+  setText('navCountLives', state.lives.length);
+  setText('navCountNotifs', (state.notifications || []).length);
+  setText('navCountPrayers', (state.prayers || []).length);
+  setText('navCountMembers', state.memberStats?.total || (state.members || []).length);
+  setText('navCountQuestions', (state.questions || []).length);
+  setText('navCountTestimonies', (state.testimonies || []).length);
+  setText('navCountPolls', (state.polls || []).length);
+
+  setText('kpiDev', state.devotionals.length);
+  setText('kpiEp', state.episodes.length);
+  setText('kpiLives', state.lives.length);
+  setText('kpiPending', pendingCount);
+
+  setText('kpiMemTotal', state.memberStats?.total || 0);
+  setText('kpiMemHomens', state.memberStats?.homens || 0);
+  setText('kpiMemMulheres', state.memberStats?.mulheres || 0);
+  setText('kpiMemWa', state.memberStats?.whatsappOptIn || 0);
 
   // Live Status
   const liveBadge = document.getElementById('liveNowBadge');
   const liveBtn = document.getElementById('btnToggleLiveNow');
-  if (state.isLiveNow) {
-    liveBadge.textContent = '🔴 AO VIVO AGORA NO APP';
-    liveBtn.textContent = '⏹ Encerrar Selo AO VIVO';
-  } else {
-    liveBadge.textContent = 'OFFLINE NO MOMENTO';
-    liveBtn.textContent = '🔴 Ativar AO VIVO';
+  if (liveBadge && liveBtn) {
+    if (state.isLiveNow) {
+      liveBadge.textContent = '🔴 AO VIVO AGORA NO APP';
+      liveBtn.textContent = '⏹ Encerrar Selo AO VIVO';
+    } else {
+      liveBadge.textContent = 'OFFLINE NO MOMENTO';
+      liveBtn.textContent = '🔴 Ativar AO VIVO';
+    }
   }
 
   // Devotionals List
@@ -258,9 +333,9 @@ function renderAll() {
       <div class="item-row">
         <div>
           <span class="pill ${d.persona}">${personaLabels[d.persona] || d.persona}</span>
-          <h4>${d.title}</h4>
-          <p><strong>${d.verseRef}</strong> · ${d.duration} · ${d.date}</p>
-          <p style="margin-top:4px; font-style:italic;">${d.verseText}</p>
+          <h4>${escapeHtml(d.title)}</h4>
+          <p><strong>${escapeHtml(d.verseRef)}</strong> · ${escapeHtml(d.duration)} · ${escapeHtml(d.date)}</p>
+          <p style="margin-top:4px; font-style:italic;">${escapeHtml(d.verseText)}</p>
         </div>
         <button class="btn-danger" onclick="deleteDevotional('${d.id}')">Remover</button>
       </div>`
@@ -268,20 +343,15 @@ function renderAll() {
     .join('');
 
   // Episodes List
-  const trackNames = {
-    eles: 'Dele para Eles',
-    elas: 'Dele para Elas',
-    casal: 'Juntos no Altar',
-    vigilia: 'Oração & Bíblia'
-  };
+  const trackNames = { eles: 'Dele para Eles', elas: 'Dele para Elas', casal: 'Juntos no Altar', vigilia: 'Oração & Bíblia' };
   document.getElementById('adminEpisodesList').innerHTML = state.episodes
     .map(
       ep => `
       <div class="item-row">
         <div>
-          <span class="pill ${ep.track}">${ep.code} · ${trackNames[ep.track] || ep.track}</span>
-          <h4>${ep.title}</h4>
-          <p>${ep.duration} · ${ep.scripture || 'Palavra'} · YT: <code>${ep.youtubeId}</code></p>
+          <span class="pill ${ep.track}">${escapeHtml(ep.code)} · ${trackNames[ep.track] || ep.track}</span>
+          <h4>${escapeHtml(ep.title)}</h4>
+          <p>${escapeHtml(ep.duration)} · ${escapeHtml(ep.scripture || 'Palavra')} · YT: <code>${escapeHtml(ep.youtubeId)}</code></p>
         </div>
         <button class="btn-danger" onclick="deleteEpisode('${ep.id}')">Remover</button>
       </div>`
@@ -294,16 +364,16 @@ function renderAll() {
       lv => `
       <div class="item-row">
         <div>
-          <span class="pill ${lv.track}">${lv.when}</span>
-          <h4>${lv.title}</h4>
-          <p>Push: ${lv.push}</p>
+          <span class="pill ${lv.track}">${escapeHtml(lv.when)}</span>
+          <h4>${escapeHtml(lv.title)}</h4>
+          <p>Push: ${escapeHtml(lv.push)}</p>
         </div>
         <button class="btn-danger" onclick="deleteLive('${lv.id}')">Remover</button>
       </div>`
     )
     .join('');
 
-  // Notifications History List
+  // Notifications History
   const notifsEl = document.getElementById('adminNotifsList');
   if (notifsEl) {
     const kindMeta = {
@@ -311,13 +381,7 @@ function renderAll() {
       scheduled: { cls: 'vigilia', label: '📅 Live Programada' },
       custom: { cls: 'casal', label: '✉️ Mensagem Livre' }
     };
-    const audMeta = {
-      all: 'Todos',
-      eles: 'Homens (Rai)',
-      elas: 'Mulheres (Lu)',
-      casal: 'Casais',
-      vigilia: 'Quarta Vigília'
-    };
+    const audMeta = { all: 'Todos', eles: 'Homens (Rai)', elas: 'Mulheres (Lu)', casal: 'Casais', vigilia: 'Quarta Vigília' };
     notifsEl.innerHTML = (state.notifications || [])
       .map(n => {
         const km = kindMeta[n.kind] || kindMeta.custom;
@@ -326,38 +390,33 @@ function renderAll() {
           <div>
             <span class="pill ${km.cls}">${km.label}</span>
             <span class="pill eles" style="margin-left:4px;">${audMeta[n.audience] || n.audience}</span>
-            <h4>${n.title}</h4>
-            <p>${n.body}</p>
-            <p style="margin-top:4px; font-size:11px; color:var(--text-muted);">Envio: ${n.when}</p>
+            <h4>${escapeHtml(n.title)}</h4>
+            <p>${escapeHtml(n.body)}</p>
           </div>
           <button class="btn-danger" onclick="deleteNotification('${n.id}')">Remover</button>
         </div>`;
       })
-      .join('');
+      .join('') || '<p style="color:var(--text-muted);">Nenhuma notificação enviada ainda.</p>';
   }
 
-  // Prayers Moderation List
-  document.getElementById('adminPrayersList').innerHTML = state.prayers
+  // Prayers List
+  document.getElementById('adminPrayersList').innerHTML = (state.prayers || [])
     .map(
       p => `
       <div class="item-row" style="flex-direction:column;">
         <div style="display:flex; justify-content:space-between; width:100%; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
-            <span class="pill ${p.track}">${p.category}</span>
+            <span class="pill ${p.track || 'vigilia'}">${escapeHtml(p.tag || p.category || 'Oração')}</span>
             <span class="pill ${p.status === 'approved' ? 'vigilia' : 'live'}" style="margin-left:4px;">
-              ${p.status === 'approved' ? '✓ Aprovado no Mural' : '⏳ Aguardando Moderação'}
+              ${p.status === 'approved' ? '✓ No Mural' : '⏳ Pendente'}
             </span>
             ${p.prayedByHosts ? '<span class="pill casal" style="margin-left:4px;">♥ Rai &amp; Lu oraram</span>' : ''}
           </div>
-          <strong style="font-size:12.5px;">${p.author} · 🙏 ${p.count}</strong>
+          <strong style="font-size:12.5px;">${escapeHtml(p.author)} · 🙏 ${p.count || 0}</strong>
         </div>
-        <p style="font-size:13.5px; color:var(--text-primary);">${p.content}</p>
+        <p style="font-size:13.5px; color:var(--text-primary);">${escapeHtml(p.text || p.content)}</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          ${
-            p.status !== 'approved'
-              ? `<button class="btn-primary" style="padding:7px 13px; font-size:12px;" onclick="approvePrayer('${p.id}')">✓ Aprovar no Mural</button>`
-              : ''
-          }
+          ${p.status !== 'approved' ? `<button class="btn-primary" style="padding:7px 13px; font-size:12px;" onclick="approvePrayer('${p.id}')">✓ Aprovar</button>` : ''}
           <button class="btn-secondary" style="padding:7px 13px; font-size:12px;" onclick="toggleHostsPrayed('${p.id}')">
             ${p.prayedByHosts ? '♥ Selo Rai & Lu ativo' : '🙏 Marcar “Rai & Lu oraram por você ♥”'}
           </button>
@@ -365,32 +424,372 @@ function renderAll() {
         </div>
       </div>`
     )
+    .join('') || '<p style="color:var(--text-muted);">Nenhum pedido no mural ainda.</p>';
+
+  // Questions List
+  const qEl = document.getElementById('adminQuestionsList');
+  if (qEl) {
+    const catNames = { eles: '👨 Homens (Rai)', elas: '👩 Mulheres (Lu)', casal: '💑 Casais' };
+    const statusMap = { open: 'Recebida', selected: '🎙️ Escolhida p/ o Cast', answered: '✓ Respondida' };
+    qEl.innerHTML = (state.questions || [])
+      .map(
+        q => `
+        <div class="item-row" style="flex-direction:column;">
+          <div style="display:flex; justify-content:space-between; width:100%; flex-wrap:wrap; gap:8px;">
+            <div>
+              <span class="pill ${q.category || 'casal'}">${catNames[q.category] || 'Casal'}</span>
+              <span class="pill vigilia" style="margin-left:4px;">${statusMap[q.status] || 'Recebida'}</span>
+            </div>
+            <strong style="font-size:12px;">${escapeHtml(q.isAnonymous ? 'Anônimo' : q.author)}</strong>
+          </div>
+          <p style="font-size:14px; color:var(--text-primary);">${escapeHtml(q.text)}</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-primary" style="padding:6px 12px; font-size:12px;" onclick="updateQuestionStatus('${q.id}', 'selected')">🎙️ Escolher p/ Episódio</button>
+            <button class="btn-secondary" style="padding:6px 12px; font-size:12px;" onclick="updateQuestionStatus('${q.id}', 'answered')">✓ Marcar Respondida</button>
+            <button class="btn-danger" onclick="updateQuestionStatus('${q.id}', 'archived')">Arquivar</button>
+          </div>
+        </div>`
+      )
+      .join('') || '<p style="color:var(--text-muted);">Nenhuma pergunta na caixinha ainda.</p>';
+  }
+
+  // Testimonies List
+  const tEl = document.getElementById('adminTestimoniesList');
+  if (tEl) {
+    tEl.innerHTML = (state.testimonies || [])
+      .map(
+        t => `
+        <div class="item-row" style="flex-direction:column;">
+          <div style="display:flex; justify-content:space-between; width:100%; flex-wrap:wrap; gap:8px;">
+            <div>
+              <strong>${escapeHtml(t.author)}</strong>
+              ${t.featuredByHosts ? '<span class="pill casal" style="margin-left:6px;">♥ Destaque Rai & Lu</span>' : ''}
+            </div>
+            <span style="font-size:12px; color:var(--text-muted);">🙏 ${t.amens || 0} améns</span>
+          </div>
+          <p style="font-size:13.5px; color:var(--text-primary);">${escapeHtml(t.text)}</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-secondary" style="padding:6px 12px; font-size:12px;" onclick="toggleTestimonyFeature('${t.id}', ${!t.featuredByHosts})">
+              ${t.featuredByHosts ? '♥ Remover Destaque' : '✨ Destacar (Rai & Lu)'}
+            </button>
+            <button class="btn-danger" onclick="archiveTestimony('${t.id}')">Arquivar</button>
+          </div>
+        </div>`
+      )
+      .join('') || '<p style="color:var(--text-muted);">Nenhum testemunho ainda.</p>';
+  }
+
+  // Polls List
+  const pEl = document.getElementById('adminPollsList');
+  if (pEl) {
+    pEl.innerHTML = (state.polls || [])
+      .map(poll => {
+        const total = (poll.options || []).reduce((acc, o) => acc + (o.votes || 0), 0);
+        const bars = (poll.options || [])
+          .map(o => {
+            const pct = total > 0 ? Math.round(((o.votes || 0) / total) * 100) : 0;
+            return `
+            <div style="margin-bottom:8px;">
+              <div style="display:flex; justify-content:space-between; font-size:12.5px;">
+                <span>${escapeHtml(o.label)}</span>
+                <strong>${o.votes || 0} (${pct}%)</strong>
+              </div>
+              <div class="poll-bar-wrap"><div class="poll-bar-inner" style="width:${pct}%"></div></div>
+            </div>`;
+          })
+          .join('');
+        return `
+        <div class="item-row" style="flex-direction:column;">
+          <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+            <span class="pill ${poll.active ? 'vigilia' : 'live'}">${poll.active ? '🟢 Ativa na Home' : 'Encerrada'}</span>
+            <span style="font-size:12px; color:var(--text-muted);">${total} votos</span>
+          </div>
+          <h4 style="margin:8px 0;">${escapeHtml(poll.question)}</h4>
+          <div style="width:100%;">${bars}</div>
+          <button class="btn-secondary" style="padding:6px 12px; font-size:12px;" onclick="togglePollActive('${poll.id}')">
+            ${poll.active ? '⏹ Encerrar Enquete' : '▶ Reativar'}
+          </button>
+        </div>`;
+      })
+      .join('') || '<p style="color:var(--text-muted);">Nenhuma enquete criada ainda.</p>';
+  }
+
+  renderMembersTable();
+}
+
+function renderMembersTable() {
+  const tbody = document.getElementById('adminMembersBody');
+  if (!tbody) return;
+  const members = state.members || [];
+  if (members.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:20px;">Nenhum membro encontrado para este filtro.</td></tr>`;
+    return;
+  }
+  const genderLabels = { masculino: '👨 Masculino', feminino: '👩 Feminino', '': '—' };
+  const maritalLabels = { solteiro: 'Solteiro(a)', noivo: 'Noivo(a)', casado: '💑 Casado(a)', '': '—' };
+  tbody.innerHTML = members
+    .map(m => {
+      const initials = (m.name || 'CA').split(' ').slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('');
+      const avatarHtml = m.avatarUrl
+        ? `<img class="member-avatar" src="${escapeHtml(m.avatarUrl)}" alt="" />`
+        : `<span class="member-avatar">${escapeHtml(initials || 'CA')}</span>`;
+      const waBadge = m.whatsapp
+        ? `${escapeHtml(m.whatsapp)} ${m.whatsappOptIn ? '<span class="pill vigilia" style="margin-left:4px;">Opt-in</span>' : '<span class="pill live" style="margin-left:4px;">Sem opt-in</span>'}`
+        : '<span style="color:var(--text-muted);">Não informado</span>';
+      return `
+      <tr>
+        <td>
+          <div class="member-cell">
+            ${avatarHtml}
+            <div>
+              <strong>${escapeHtml(m.name)}</strong><br/>
+              <small style="color:var(--text-muted);">${escapeHtml(m.email)}</small>
+            </div>
+          </div>
+        </td>
+        <td>${genderLabels[m.gender || ''] || '—'}</td>
+        <td>${maritalLabels[m.maritalStatus || ''] || '—'}</td>
+        <td>${waBadge}</td>
+        <td>${escapeHtml(m.city || '—')}</td>
+        <td>${escapeHtml((m.createdAt || '').slice(0, 10))}</td>
+      </tr>`;
+    })
     .join('');
 }
 
-// Actions
-function toggleLiveStatus() {
-  state.isLiveNow = !state.isLiveNow;
-  if (state.isLiveNow) {
-    state.notifications = state.notifications || [];
-    state.notifications.unshift({
-      id: 'nt_' + Date.now(),
-      kind: 'live_now',
-      audience: 'all',
-      title: '🔴 Rai & Lu estão AO VIVO agora!',
-      body: '“Antes de começarmos, vamos orar!” Toque para entrar na live do canal @cartabertacast agora.',
-      when: 'Agora (Automático)',
-      action: 'open_youtube'
-    });
+// ==================== AÇÕES CONECTADAS À API ====================
+async function toggleLiveStatus() {
+  const next = !state.isLiveNow;
+  if (apiConnected) {
+    try {
+      const res = await adminFetch('/api/admin/live-toggle', {
+        method: 'POST',
+        body: JSON.stringify({ isLive: next })
+      });
+      state.isLiveNow = Boolean(res.liveOverride?.isLive);
+      if (res.notifications) state.notifications = res.notifications;
+      saveState();
+      showToast(state.isLiveNow ? '🔴 AO VIVO ativado para todos os celulares!' : 'Selo AO VIVO encerrado.');
+      return;
+    } catch {
+      return;
+    }
+  }
+  state.isLiveNow = next;
+  saveState();
+  showToast(state.isLiveNow ? 'Selo AO VIVO ativado! 🔴' : 'Selo AO VIVO desativado.');
+}
+
+async function sendCustomNotification() {
+  const title = document.getElementById('customNotifTitle').value.trim();
+  const body = document.getElementById('customNotifBody').value.trim();
+  if (!title || !body) {
+    showToast('Preencha o título e a mensagem da notificação.');
+    return;
+  }
+  const payload = {
+    kind: document.getElementById('customNotifKind').value,
+    audience: document.getElementById('customNotifAudience').value,
+    title,
+    body,
+    scheduledFor: document.getElementById('customNotifSchedule').value.trim(),
+    actionType: document.getElementById('customNotifAction').value
+  };
+  if (apiConnected) {
+    try {
+      const res = await adminFetch('/api/admin/notifications', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      if (res.notification) state.notifications.unshift(res.notification);
+      saveState();
+      showToast('Notificação publicada ao vivo no aplicativo! 🔔');
+      return;
+    } catch {
+      return;
+    }
+  }
+  state.notifications.unshift({ id: 'nt_' + Date.now(), ...payload });
+  saveState();
+  showToast('Notificação salva!');
+}
+
+async function deleteNotification(id) {
+  if (apiConnected) {
+    await adminFetch(`/api/admin/notifications/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+  }
+  state.notifications = (state.notifications || []).filter(n => n.id !== id);
+  saveState();
+  showToast('Notificação removida.');
+}
+
+async function approvePrayer(id) {
+  if (apiConnected) {
+    await adminFetch(`/api/admin/prayers/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'approved' })
+    }).catch(() => {});
+  }
+  const item = state.prayers.find(p => p.id === id);
+  if (item) item.status = 'approved';
+  saveState();
+  showToast('Pedido aprovado no Mural ✓');
+}
+
+async function toggleHostsPrayed(id) {
+  const item = state.prayers.find(p => p.id === id);
+  if (!item) return;
+  const nextVal = !item.prayedByHosts;
+  if (apiConnected) {
+    await adminFetch(`/api/admin/prayers/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ prayedByHosts: nextVal })
+    }).catch(() => {});
+  }
+  item.prayedByHosts = nextVal;
+  if (nextVal) item.count = (item.count || 0) + 1;
+  saveState();
+  showToast(nextVal ? 'Selo “Rai & Lu oraram por você ♥” enviado ao app!' : 'Selo removido.');
+}
+
+async function deletePrayer(id) {
+  if (apiConnected) {
+    await adminFetch(`/api/admin/prayers/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'archived' })
+    }).catch(() => {});
+  }
+  state.prayers = state.prayers.filter(p => p.id !== id);
+  saveState();
+  showToast('Pedido arquivado.');
+}
+
+async function updateQuestionStatus(id, status) {
+  if (apiConnected) {
+    await adminFetch(`/api/admin/questions/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status })
+    }).catch(() => {});
+  }
+  if (status === 'archived') {
+    state.questions = state.questions.filter(q => q.id !== id);
+  } else {
+    const q = state.questions.find(x => x.id === id);
+    if (q) q.status = status;
   }
   saveState();
-  showToast(
-    state.isLiveNow
-      ? 'Selo AO VIVO ativado + notificação enviada a todos os celulares! 🔴'
-      : 'Selo AO VIVO desativado.'
+  showToast('Status da pergunta atualizado! 💬');
+}
+
+async function toggleTestimonyFeature(id, featuredByHosts) {
+  if (apiConnected) {
+    await adminFetch(`/api/admin/testimonies/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ featuredByHosts })
+    }).catch(() => {});
+  }
+  const t = state.testimonies.find(x => x.id === id);
+  if (t) t.featuredByHosts = featuredByHosts;
+  saveState();
+  showToast(featuredByHosts ? 'Testemunho destacado ♥' : 'Destaque removido.');
+}
+
+async function archiveTestimony(id) {
+  if (apiConnected) {
+    await adminFetch(`/api/admin/testimonies/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'archived' })
+    }).catch(() => {});
+  }
+  state.testimonies = state.testimonies.filter(t => t.id !== id);
+  saveState();
+  showToast('Testemunho arquivado.');
+}
+
+async function publishPoll() {
+  const question = document.getElementById('pollQuestionInput').value.trim();
+  const options = [
+    document.getElementById('pollOpt1').value.trim(),
+    document.getElementById('pollOpt2').value.trim(),
+    document.getElementById('pollOpt3').value.trim()
+  ].filter(Boolean);
+
+  if (!question || options.length < 2) {
+    showToast('Preencha a pergunta e pelo menos 2 opções.');
+    return;
+  }
+  if (apiConnected) {
+    try {
+      const res = await adminFetch('/api/admin/polls', {
+        method: 'POST',
+        body: JSON.stringify({ question, options })
+      });
+      state.polls.forEach(p => { p.active = false; });
+      if (res.poll) state.polls.unshift(res.poll);
+      document.getElementById('pollQuestionInput').value = '';
+      document.getElementById('pollOpt1').value = '';
+      document.getElementById('pollOpt2').value = '';
+      document.getElementById('pollOpt3').value = '';
+      saveState();
+      showToast('Enquete publicada na Home de todos os usuários! 📊');
+      return;
+    } catch {
+      return;
+    }
+  }
+  showToast('Conecte-se à API para publicar enquetes ao vivo.');
+}
+
+async function togglePollActive(id) {
+  if (apiConnected) {
+    const res = await adminFetch(`/api/admin/polls/${encodeURIComponent(id)}/close`, {
+      method: 'PATCH',
+      body: JSON.stringify({})
+    }).catch(() => null);
+    if (res?.poll) {
+      const target = state.polls.find(p => p.id === id);
+      if (target) target.active = res.poll.active;
+      saveState();
+      showToast(res.poll.active ? 'Enquete reativada!' : 'Enquete encerrada.');
+    }
+  }
+}
+
+function copyFilteredWhatsApps() {
+  const list = (state.members || [])
+    .filter(m => m.whatsapp && m.whatsappOptIn !== false)
+    .map(m => `${m.name}: ${m.whatsapp}`);
+  if (list.length === 0) {
+    showToast('Nenhum WhatsApp autorizado encontrado neste filtro.');
+    return;
+  }
+  navigator.clipboard?.writeText(list.join('\n')).then(
+    () => showToast(`${list.length} contatos de WhatsApp copiados! 📋`),
+    () => showToast('Não foi possível copiar automaticamente.')
   );
 }
 
+function exportMembersCsv() {
+  if (!IS_LIVE_HTTP || !adminPin) {
+    showToast('Faça login com o PIN no servidor para exportar CSV.');
+    return;
+  }
+  const params = new URLSearchParams();
+  params.set('pin', adminPin);
+  const gender = document.getElementById('filterGender')?.value || '';
+  const marital = document.getElementById('filterMarital')?.value || '';
+  const waOnly = document.getElementById('filterWaOptIn')?.checked ? 'true' : '';
+  const q = document.getElementById('filterMemberQuery')?.value.trim() || '';
+  if (gender) params.set('gender', gender);
+  if (marital) params.set('maritalStatus', marital);
+  if (waOnly) params.set('whatsappOptIn', 'true');
+  if (q) params.set('q', q);
+
+  window.open(`${API_BASE}/api/admin/members/export.csv?${params.toString()}`, '_blank');
+  showToast('Download do CSV iniciado! ⬇');
+}
+
+// ==================== AÇÕES EDITORIAIS LOCAIS ====================
 function publishDevotional() {
   const title = document.getElementById('devTitleInput').value.trim();
   const verseRef = document.getElementById('devVerseRef').value.trim();
@@ -409,13 +808,11 @@ function publishDevotional() {
     duration: document.getElementById('devDuration').value || '6 min',
     question: document.getElementById('devQuestionInput').value.trim()
   });
-  document.getElementById('devTitleInput').value = '';
-  document.getElementById('devVerseRef').value = '';
-  document.getElementById('devVerseText').value = '';
-  document.getElementById('devBodyInput').value = '';
-  document.getElementById('devQuestionInput').value = '';
+  ['devTitleInput', 'devVerseRef', 'devVerseText', 'devBodyInput', 'devQuestionInput'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
   saveState();
-  showToast('Momento Diário publicado no app! ✨');
+  showToast('Momento Diário publicado! ✨');
 }
 
 function deleteDevotional(id) {
@@ -473,15 +870,12 @@ function addEpisodeToApp() {
     scripture: document.getElementById('epScriptureInput').value.trim() || 'Eclesiastes 4:12',
     youtubeId: ytId
   });
-  document.getElementById('ytUrlInput').value = '';
-  document.getElementById('epTitleInput').value = '';
-  document.getElementById('epCodeInput').value = '';
-  document.getElementById('epDurationInput').value = '';
-  document.getElementById('epScriptureInput').value = '';
-  document.getElementById('epChaptersInput').value = '';
+  ['ytUrlInput', 'epTitleInput', 'epCodeInput', 'epDurationInput', 'epScriptureInput', 'epChaptersInput'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
   previewYoutubeUrl();
   saveState();
-  showToast('Episódio organizado na trilha do app! 🎙️');
+  showToast('Episódio organizado na trilha! 🎙️');
 }
 
 function deleteEpisode(id) {
@@ -491,12 +885,12 @@ function deleteEpisode(id) {
 }
 
 function updatePushPreview() {
-  document.getElementById('pushPreviewTime').textContent = document.getElementById('liveWhenInput').value || 'Agora';
-  document.getElementById('pushPreviewTitle').textContent = document.getElementById('liveTitleInput').value || 'Carta Aberta';
-  document.getElementById('pushPreviewBody').textContent = document.getElementById('livePushInput').value || '';
+  setText('pushPreviewTime', document.getElementById('liveWhenInput').value || 'Agora');
+  setText('pushPreviewTitle', document.getElementById('liveTitleInput').value || 'Carta Aberta');
+  setText('pushPreviewBody', document.getElementById('livePushInput').value || '');
 }
 
-function addLiveSchedule() {
+async function addLiveSchedule() {
   const title = document.getElementById('liveTitleInput').value.trim();
   if (!title) return;
   const when = document.getElementById('liveWhenInput').value.trim() || 'Em breve';
@@ -508,66 +902,21 @@ function addLiveSchedule() {
     title,
     push
   });
-  // Dispara automaticamente a notificação de Live Programada para o histórico do app
-  state.notifications = state.notifications || [];
-  state.notifications.unshift({
-    id: 'nt_' + Date.now(),
-    kind: 'scheduled',
-    audience: 'all',
-    title: `📅 Live Programada: ${title}`,
-    body: push || `Agendado para ${when}. Ative o lembrete suave no app!`,
-    when: `${when} (Auto + Lembrete 15 min antes)`,
-    action: 'open_altar'
-  });
-  saveState();
-  showToast('Live agendada + notificação de programação criada automaticamente! 🕯️🔔');
-}
-
-function updateCustomNotifPreview() {
-  const kind = document.getElementById('customNotifKind').value;
-  const aud = document.getElementById('customNotifAudience').value;
-  const audLabel = {
-    all: 'TODOS',
-    eles: 'HOMENS · RAI',
-    elas: 'MULHERES · LU',
-    casal: 'CASAIS',
-    vigilia: 'QUARTA VIGÍLIA'
-  }[aud];
-  const icon = kind === 'live_now' ? '🔴' : kind === 'scheduled' ? '📅' : '✉️';
-  document.getElementById('customPreviewTag').textContent = `${icon} CARTA ABERTA · ${audLabel}`;
-  document.getElementById('customPreviewWhen').textContent =
-    document.getElementById('customNotifSchedule').value || 'Agora';
-  document.getElementById('customPreviewTitle').textContent =
-    document.getElementById('customNotifTitle').value || 'Carta Aberta';
-  document.getElementById('customPreviewBody').textContent =
-    document.getElementById('customNotifBody').value || '';
-}
-
-function sendCustomNotification() {
-  const title = document.getElementById('customNotifTitle').value.trim();
-  const body = document.getElementById('customNotifBody').value.trim();
-  if (!title || !body) {
-    showToast('Preencha o título e a mensagem da notificação.');
-    return;
+  if (apiConnected) {
+    await adminFetch('/api/admin/notifications', {
+      method: 'POST',
+      body: JSON.stringify({
+        kind: 'scheduled',
+        audience: 'all',
+        title: `📅 Live Programada: ${title}`,
+        body: push || `Agendado para ${when}. Ative o lembrete suave no app!`,
+        scheduledFor: when,
+        actionType: 'open_altar'
+      })
+    }).then(r => { if (r.notification) state.notifications.unshift(r.notification); }).catch(() => {});
   }
-  state.notifications = state.notifications || [];
-  state.notifications.unshift({
-    id: 'nt_' + Date.now(),
-    kind: document.getElementById('customNotifKind').value,
-    audience: document.getElementById('customNotifAudience').value,
-    title,
-    body,
-    when: document.getElementById('customNotifSchedule').value.trim() || 'Agora (Imediato)',
-    action: document.getElementById('customNotifAction').value
-  });
   saveState();
-  showToast('Notificação criada e enviada com sucesso! 🔔');
-}
-
-function deleteNotification(id) {
-  state.notifications = (state.notifications || []).filter(n => n.id !== id);
-  saveState();
-  showToast('Notificação removida do histórico.');
+  showToast('Live agendada + notificação enviada ao app! 🕯️🔔');
 }
 
 function deleteLive(id) {
@@ -576,29 +925,15 @@ function deleteLive(id) {
   showToast('Agendamento removido.');
 }
 
-function approvePrayer(id) {
-  const item = state.prayers.find(p => p.id === id);
-  if (item) {
-    item.status = 'approved';
-    saveState();
-    showToast('Pedido aprovado e publicado no Mural de Intercessão ✓');
-  }
-}
-
-function toggleHostsPrayed(id) {
-  const item = state.prayers.find(p => p.id === id);
-  if (item) {
-    item.prayedByHosts = !item.prayedByHosts;
-    if (item.prayedByHosts) item.count += 1;
-    saveState();
-    showToast(item.prayedByHosts ? 'Selo “Rai & Lu oraram por você ♥” enviado!' : 'Selo removido.');
-  }
-}
-
-function deletePrayer(id) {
-  state.prayers = state.prayers.filter(p => p.id !== id);
-  saveState();
-  showToast('Pedido arquivado.');
+function updateCustomNotifPreview() {
+  const kind = document.getElementById('customNotifKind').value;
+  const aud = document.getElementById('customNotifAudience').value;
+  const audLabel = { all: 'TODOS', eles: 'HOMENS · RAI', elas: 'MULHERES · LU', casal: 'CASAIS', vigilia: 'QUARTA VIGÍLIA' }[aud];
+  const icon = kind === 'live_now' ? '🔴' : kind === 'scheduled' ? '📅' : '✉️';
+  setText('customPreviewTag', `${icon} CARTA ABERTA · ${audLabel}`);
+  setText('customPreviewWhen', document.getElementById('customNotifSchedule').value || 'Agora');
+  setText('customPreviewTitle', document.getElementById('customNotifTitle').value || 'Carta Aberta');
+  setText('customPreviewBody', document.getElementById('customNotifBody').value || '');
 }
 
 function exportAppJson() {
@@ -614,14 +949,16 @@ function exportAppJson() {
 function resetDemoData() {
   state = structuredClone(DEFAULT_STATE);
   saveState();
-  showToast('Dados de demonstração restaurados.');
+  if (apiConnected) syncFromServer();
+  showToast('Dados sincronizados.');
 }
 
 let toastTimer = null;
 function showToast(msg) {
   const el = document.getElementById('adminToast');
+  if (!el) return;
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
 }

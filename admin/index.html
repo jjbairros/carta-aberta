@@ -50,6 +50,22 @@
             <span>🔔 Notificações &amp; Push</span>
             <span class="badge-count" id="navCountNotifs">3</span>
           </button>
+          <button class="nav-btn" data-pane="members">
+            <span>👥 Membros &amp; WhatsApp</span>
+            <span class="badge-count" id="navCountMembers">0</span>
+          </button>
+          <button class="nav-btn" data-pane="questions">
+            <span>💬 Caixinha Rai &amp; Lu</span>
+            <span class="badge-count" id="navCountQuestions">0</span>
+          </button>
+          <button class="nav-btn" data-pane="testimonies">
+            <span>✨ Testemunhos</span>
+            <span class="badge-count" id="navCountTestimonies">0</span>
+          </button>
+          <button class="nav-btn" data-pane="polls">
+            <span>📊 Enquetes na Home</span>
+            <span class="badge-count" id="navCountPolls">0</span>
+          </button>
           <button class="nav-btn" data-pane="prayers">
             <span>🙏 Mural de Intercessão</span>
             <span class="badge-count" id="navCountPrayers">3</span>
@@ -58,7 +74,8 @@
       </div>
 
       <div class="sidebar-footer">
-        <a class="btn-secondary" href="../prototype/index.html" style="justify-content:center;">📱 Abrir Protótipo Mobile</a>
+        <div class="live-status-pill" id="apiStatusPill">🔌 Conectando à API...</div>
+        <a class="btn-secondary" href="../" style="justify-content:center;">📱 Abrir App Carta Aberta</a>
         <button class="btn-secondary" id="adminThemeBtn" style="justify-content:center;">🌙 Modo Quarta Vigília</button>
         <button class="btn-secondary" onclick="exportAppJson()" style="justify-content:center;">⬇ Exportar JSON p/ App</button>
       </div>
@@ -407,18 +424,180 @@
         <div class="topbar">
           <div>
             <h2>Moderação Pastoral do Mural de Intercessão</h2>
-            <p>Acolha pedidos da comunidade, aprove para o mural e envie o selo <strong>“Rai &amp; Lu oraram por você ♥”</strong>.</p>
+            <p>Acolha pedidos reais da comunidade e envie o selo <strong>“Rai &amp; Lu oraram por você ♥”</strong>.</p>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn-secondary" onclick="syncFromServer()">↻ Atualizar do Servidor</button>
           </div>
         </div>
 
         <div class="card">
           <h3>Pedidos Recebidos</h3>
-          <p class="card-sub">Sem comentários públicos tóxicos — apenas intercessão genuína e cuidado pastoral.</p>
+          <p class="card-sub">Sincronizado ao vivo com o aplicativo Carta Aberta.</p>
           <div id="adminPrayersList"></div>
         </div>
       </section>
 
+      <!-- ==================== PANE 6: MEMBROS & SEGMENTAÇÃO WHATSAPP ==================== -->
+      <section class="view-pane" id="pane-members">
+        <div class="topbar">
+          <div>
+            <h2>Membros &amp; Lista Segmentada WhatsApp</h2>
+            <p>Filtre por sexo, estado civil e permissão de WhatsApp (LGPD) para disparos e acompanhamento pastoral.</p>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn-secondary" onclick="copyFilteredWhatsApps()">📋 Copiar WhatsApps</button>
+            <button class="btn-primary" onclick="exportMembersCsv()">⬇ Exportar CSV WhatsApp</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Cadastrados</div>
+            <div class="kpi-value" id="kpiMemTotal">0</div>
+            <div class="kpi-sub">Contas ativas no app</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">👨 Homens (Eles)</div>
+            <div class="kpi-value" id="kpiMemHomens">0</div>
+            <div class="kpi-sub">Trilha Rai</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">👩 Mulheres (Elas)</div>
+            <div class="kpi-value" id="kpiMemMulheres">0</div>
+            <div class="kpi-sub">Trilha Lu</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">📱 WhatsApp Opt-in</div>
+            <div class="kpi-value" id="kpiMemWa">0</div>
+            <div class="kpi-sub">Autorizaram receber avisos</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="members-filters">
+            <select id="filterGender" onchange="loadMembersFromServer()">
+              <option value="">Todos os sexos</option>
+              <option value="masculino">👨 Masculino</option>
+              <option value="feminino">👩 Feminino</option>
+            </select>
+            <select id="filterMarital" onchange="loadMembersFromServer()">
+              <option value="">Todos estados civis</option>
+              <option value="solteiro">Solteiro(a)</option>
+              <option value="noivo">Noivo(a)</option>
+              <option value="casado">💑 Casado(a)</option>
+            </select>
+            <label style="display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer;">
+              <input type="checkbox" id="filterWaOptIn" onchange="loadMembersFromServer()" />
+              Somente com WhatsApp autorizado
+            </label>
+            <input type="text" id="filterMemberQuery" placeholder="Buscar nome, cidade ou e-mail..." oninput="loadMembersFromServer()" style="flex:1; min-width:200px;" />
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Membro</th>
+                  <th>Sexo</th>
+                  <th>Estado Civil</th>
+                  <th>WhatsApp</th>
+                  <th>Cidade</th>
+                  <th>Cadastro</th>
+                </tr>
+              </thead>
+              <tbody id="adminMembersBody">
+                <tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Carregando membros...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PANE 7: CAIXINHA DE PERGUNTAS ==================== -->
+      <section class="view-pane" id="pane-questions">
+        <div class="topbar">
+          <div>
+            <h2>💬 Caixinha de Perguntas para o Rai &amp; Lu</h2>
+            <p>Perguntas e temas sugeridos pelos usuários para os próximos episódios do Carta Aberta Cast.</p>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn-secondary" onclick="syncFromServer()">↻ Atualizar</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Perguntas Recebidas</h3>
+          <div id="adminQuestionsList"></div>
+        </div>
+      </section>
+
+      <!-- ==================== PANE 8: MURAL DE TESTEMUNHOS ==================== -->
+      <section class="view-pane" id="pane-testimonies">
+        <div class="topbar">
+          <div>
+            <h2>✨ Mural de Testemunhos (“O que Deus fez”)</h2>
+            <p>Destaque testemunhos com o selo do Rai &amp; Lu ou modere envios da comunidade.</p>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn-secondary" onclick="syncFromServer()">↻ Atualizar</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Testemunhos da Comunidade</h3>
+          <div id="adminTestimoniesList"></div>
+        </div>
+      </section>
+
+      <!-- ==================== PANE 9: ENQUETES RÁPIDAS NA HOME ==================== -->
+      <section class="view-pane" id="pane-polls">
+        <div class="topbar">
+          <div>
+            <h2>📊 Enquetes Rápidas na Home do App</h2>
+            <p>Publique uma pergunta rápida na tela inicial do aplicativo para escolher temas de episódios e lives.</p>
+          </div>
+        </div>
+        <div class="split-grid">
+          <div class="card">
+            <h3>Criar Nova Enquete Ativa</h3>
+            <p class="card-sub">Ao publicar, a enquete aparece automaticamente na Home de todos os usuários.</p>
+            <div class="field">
+              <label>Pergunta da Enquete</label>
+              <input type="text" id="pollQuestionInput" placeholder="Ex.: Qual tema você quer na próxima Live de Oração?" />
+            </div>
+            <div class="field">
+              <label>Opção 1</label>
+              <input type="text" id="pollOpt1" placeholder="Ex.: Restauração do casamento" />
+            </div>
+            <div class="field">
+              <label>Opção 2</label>
+              <input type="text" id="pollOpt2" placeholder="Ex.: Sabedoria financeira no lar" />
+            </div>
+            <div class="field">
+              <label>Opção 3 (opcional)</label>
+              <input type="text" id="pollOpt3" placeholder="Ex.: Ansiedade e paz em Deus" />
+            </div>
+            <button class="btn-primary" onclick="publishPoll()">📊 Publicar Enquete na Home</button>
+          </div>
+
+          <div class="card">
+            <h3>Enquetes &amp; Resultados ao Vivo</h3>
+            <div id="adminPollsList"></div>
+          </div>
+        </div>
+      </section>
+
     </main>
+  </div>
+
+  <!-- MODAL DE PIN ADMINISTRATIVO -->
+  <div class="pin-overlay" id="pinOverlay">
+    <div class="pin-box">
+      <div style="font-size:28px;">🔐</div>
+      <h3>Acesso Pastoral</h3>
+      <p>Digite o PIN administrativo do <strong>Carta Aberta</strong> para acessar membros, WhatsApps e enviar notificações ao vivo.</p>
+      <input type="password" id="adminPinInput" placeholder="Digite o PIN" onkeydown="if(event.key==='Enter') submitAdminPin()" />
+      <div class="pin-err" id="pinErrorMsg"></div>
+      <button class="btn-primary" style="width:100%; justify-content:center;" onclick="submitAdminPin()">Entrar no Painel ✨</button>
+    </div>
   </div>
 
   <div class="toast" id="adminToast">Alteração salva!</div>

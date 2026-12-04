@@ -17,8 +17,28 @@ import { DEVOTIONALS_BY_PERSONA } from '../data/ministryContent';
 
 export const DevotionalModal: React.FC = () => {
   const { colors, fontScale, cycleFontScale } = useTheme();
-  const { persona, devotionalModalOpen, setDevotionalModalOpen, addJournalNote } = useApp();
+  const {
+    persona,
+    devotionalModalOpen,
+    setDevotionalModalOpen,
+    highlightedVerses,
+    toggleHighlightVerse,
+    openVerseCard,
+    markCoupleDevotionalDone,
+    addJournalNote,
+  } = useApp();
   const dev = DEVOTIONALS_BY_PERSONA[persona];
+
+  const isHighlighted = highlightedVerses.some(
+    v => v.ref === dev.verseRef && v.text === dev.verse
+  );
+
+  const handleToggleHighlight = () => {
+    const added = toggleHighlightVerse(dev.verseRef, dev.verse);
+    if (added) {
+      Alert.alert('Grifado em amarelo 💛', 'Versículo guardado na sua Minha Carta!');
+    }
+  };
 
   const handleSaveToCarta = () => {
     addJournalNote(
@@ -62,21 +82,44 @@ export const DevotionalModal: React.FC = () => {
 
           <View style={[styles.goldRule, { backgroundColor: colors.brandGold }]} />
 
-          {/* Versículo em destaque (marca-texto suave) */}
+          {/* Versículo com Marca-Texto Amarelo interativo + Gerador de Cartão */}
           <View style={styles.verseWrap}>
-            <Text
-              style={[
-                styles.verseText,
-                {
-                  color: colors.textPrimary,
-                  backgroundColor: colors.bibleHighlight,
-                  fontSize: 21 * fontScale,
-                },
-              ]}
-            >
-              {dev.verse}
-            </Text>
-            <Text style={[styles.verseRef, { color: colors.brandPrimary }]}>{dev.verseRef}</Text>
+            <Pressable onPress={handleToggleHighlight}>
+              <Text
+                style={[
+                  styles.verseText,
+                  {
+                    color: colors.textPrimary,
+                    backgroundColor: isHighlighted
+                      ? 'rgba(246, 212, 85, 0.52)'
+                      : colors.bibleHighlight,
+                    fontSize: 21 * fontScale,
+                  },
+                ]}
+              >
+                {dev.verse}
+              </Text>
+            </Pressable>
+            <View style={styles.verseActionsRow}>
+              <Text style={[styles.verseRef, { color: colors.brandPrimary }]}>{dev.verseRef}</Text>
+              <View style={{ flexDirection: 'row', gap: 12 }}>
+                <Pressable onPress={handleToggleHighlight}>
+                  <Text style={[styles.inlineAction, { color: colors.brandPrimary }]}>
+                    {isHighlighted ? '💛 Grifado' : '🖍️ Grifar'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    setDevotionalModalOpen(false);
+                    openVerseCard({ quote: dev.verse, refLabel: dev.verseRef });
+                  }}
+                >
+                  <Text style={[styles.inlineAction, { color: colors.brandPrimary }]}>
+                    ✨ Criar Cartão
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
           </View>
 
           {/* Oração de abertura discreta */}
@@ -111,13 +154,14 @@ export const DevotionalModal: React.FC = () => {
 
           <Pressable
             onPress={() => {
+              markCoupleDevotionalDone();
               setDevotionalModalOpen(false);
-              Alert.alert('Momento concluído', 'Que esta Palavra frutifique no seu lar hoje.');
+              Alert.alert('Momento concluído ✨', 'Que esta Palavra frutifique no seu lar hoje.');
             }}
             style={[styles.primaryCta, { backgroundColor: colors.textPrimary }]}
           >
             <Text style={[styles.primaryCtaText, { color: colors.bgCanvas }]}>
-              Concluir leitura e orar
+              Concluir leitura e orar 🙏
             </Text>
           </Pressable>
 
@@ -126,7 +170,7 @@ export const DevotionalModal: React.FC = () => {
             style={[styles.secondaryCta, { borderColor: colors.borderStrong }]}
           >
             <Text style={[styles.secondaryCtaText, { color: colors.textPrimary }]}>
-              Guardar na Minha Carta
+              Guardar na Minha Carta ✒️
             </Text>
           </Pressable>
         </ScrollView>
@@ -157,7 +201,16 @@ const styles = StyleSheet.create({
   goldRule: { width: 32, height: 1.5, marginVertical: 18, opacity: 0.75 },
   verseWrap: { marginBottom: 20 },
   verseText: { fontFamily: FONTS.displayItalic, lineHeight: 31 },
-  verseRef: { fontFamily: FONTS.uiBold, fontSize: 11, letterSpacing: 0.8, marginTop: 8 },
+  verseActionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 10,
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  verseRef: { fontFamily: FONTS.uiBold, fontSize: 11, letterSpacing: 0.8 },
+  inlineAction: { fontFamily: FONTS.uiSemi, fontSize: 12 },
   prayerBox: { paddingLeft: 14, borderLeftWidth: 2, marginBottom: 20 },
   prayerKicker: { fontFamily: FONTS.uiBold, fontSize: 9.5, letterSpacing: 1.2, marginBottom: 4 },
   prayerBody: { fontFamily: FONTS.uiRegular, fontSize: 13, lineHeight: 20 },
