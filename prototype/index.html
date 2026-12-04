@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carta Aberta — Protótipo Mobile UI/UX & Identidade Visual</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ====================================================================
+       TOP STUDIO CONTROLS (APRESENTAÇÃO DO PROTÓTIPO & BRANDBOOK)
+       ==================================================================== -->
+  <header class="studio-header">
+    <div class="studio-brand">
+      <svg width="36" height="36" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <rect width="64" height="64" rx="16" fill="#151C26"/>
+        <path d="M14 23C14 20.8 15.8 19 18 19H46C48.2 19 50 20.8 50 23V43C50 45.2 48.2 47 46 47H18C15.8 47 14 45.2 14 43V23Z" stroke="#D4A85F" stroke-width="2.3"/>
+        <path d="M15.5 22.5L32 34.5L48.5 22.5" stroke="#D4A85F" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M32 13V24" stroke="#E5C07B" stroke-width="2" stroke-linecap="round"/>
+        <path d="M23 47C26.5 43.5 37.5 43.5 41 47" stroke="#E5C07B" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M20 43.5C25 40.5 39 40.5 44 43.5" stroke="#D4A85F" stroke-width="1.4" stroke-linecap="round" opacity="0.75"/>
+      </svg>
+      <div>
+        <div class="studio-brand-title">CARTA ABERTA</div>
+        <div class="studio-brand-sub">Protótipo Mobile Android & iOS · Rai & Lu</div>
+      </div>
+    </div>
+
+    <div class="studio-controls">
+      <div class="segmented" role="tablist" aria-label="Modo de visualização">
+        <button class="active" data-workspace="prototype">Protótipo App</button>
+        <button data-workspace="brandbook">Identidade Visual & Tokens</button>
+      </div>
+
+      <div class="segmented" role="group" aria-label="Perfil do usuário">
+        <button data-persona="eles">Homem (Rai)</button>
+        <button data-persona="elas">Mulher (Lu)</button>
+        <button class="active" data-persona="casal">Casal (Rai & Lu)</button>
+      </div>
+
+      <button class="studio-pill-btn" id="studioThemeToggle" title="Alternar entre Pergaminho Vivo e Quarta Vigília">
+        <span id="studioThemeIcon">🌙</span>
+        <span id="studioThemeLabel">Quarta Vigília</span>
+      </button>
+
+      <button class="studio-pill-btn" id="btnOpenOnboarding">✨ Ver Onboarding</button>
+      <a class="studio-pill-btn" href="../admin/index.html" style="text-decoration:none;">⚙️ Painel Rai &amp; Lu</a>
+    </div>
+  </header>
+
+  <!-- ====================================================================
+       VIEW 1: INTERACTIVE MOBILE APP PROTOTYPE
+       ==================================================================== -->
+  <main class="workspace-view active" id="view-prototype">
+    <section class="prototype-stage">
+
+      <!-- LEFT COLUMN: CONTEXT & MINISTRY DNA -->
+      <aside class="stage-left">
+        <div class="info-panel">
+          <div class="info-kicker">DNA do Projeto Auditado</div>
+          <h2>O Altar e a Mesa no seu Bolso</h2>
+          <p>Projetado a partir do estudo real do YouTube <strong>@cartabertacast</strong> (3,46 mil inscritos, 200 vídeos, 89 lives de oração) e Instagram <strong>@cartaabertacast_</strong>.</p>
+          <div class="info-verse">
+            “Se alguém quiser prevalecer contra um, os dois lhe resistirão; o cordão de três dobras não se rebenta com facilidade.”
+            <span>Eclesiastes 4:12 ARA · Deus nosso centro ♥</span>
+          </div>
+          <ul class="feature-checklist">
+            <li><strong>Home Adaptativa:</strong> troque entre <em>Homem (Rai)</em>, <em>Mulher (Lu)</em> e <em>Casal</em> no topo e veja o app inteiro se adaptar.</li>
+            <li><strong>Tema Duplo Pastoral:</strong> <em>Pergaminho Vivo</em> para o dia e <em>Quarta Vigília</em> (03:00 AM) para leitura e oração na madrugada.</li>
+            <li><strong>Sem vício nem culpa:</strong> fiel ao episódio <em>“Filho, Não Escravo”</em> — constância pela graça, sem métricas tóxicas.</li>
+          </ul>
+        </div>
+
+        <div class="info-panel">
+          <div class="info-kicker">Acessos Rápidos para Testar</div>
+          <div class="quick-jump-list">
+            <button class="quick-jump-btn" onclick="openDevotionalSheet()">
+              <div>
+                <strong>1. Momento Diário (Áudio + ARA)</strong>
+                <small>Devocional personalizado com pergunta de mesa</small>
+              </div>
+              <span>→</span>
+            </button>
+            <button class="quick-jump-btn" onclick="switchTab('altar'); switchAltarPane('casal')">
+              <div>
+                <strong>2. Juntos no Altar (Modo Casal)</strong>
+                <small>Devocional sincronizado + Cartas Abertas</small>
+              </div>
+              <span>→</span>
+            </button>
+            <button class="quick-jump-btn" onclick="switchTab('altar'); switchAltarPane('vigilia')">
+              <div>
+                <strong>3. Quarta Vigília (03:00 AM)</strong>
+                <small>Cronômetro de oração guiada interativo</small>
+              </div>
+              <span>→</span>
+            </button>
+            <button class="quick-jump-btn" onclick="openPlayer(0)">
+              <div>
+                <strong>4. Player Híbrido (Vídeo ↔ Áudio)</strong>
+                <small>Capítulos, versículos e salvar na Minha Carta</small>
+              </div>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER COLUMN: LIVE INTERACTIVE SMARTPHONE -->
+      <div class="device-wrapper">
+        <div class="phone-frame">
+          <div class="phone-screen">
+
+            <!-- Toast inside phone -->
+            <div class="phone-toast" id="phoneToast">Salvo na sua Carta</div>
+
+            <!-- Mobile Status Bar -->
+            <div class="status-bar">
+              <span id="statusClock">07:12</span>
+              <div class="dynamic-island"><span class="island-dot"></span></div>
+              <div class="status-icons" aria-hidden="true">
+                <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="6" width="2.5" height="5" rx="1"/><rect x="4" y="4" width="2.5" height="7" rx="1"/><rect x="8" y="2" width="2.5" height="9" rx="1"/><rect x="12" y="0" width="2.5" height="11" rx="1"/></svg>
+                <svg width="22" height="11" viewBox="0 0 22 11" fill="none"><rect x="0.7" y="0.7" width="18.6" height="9.6" rx="2.6" stroke="currentColor" stroke-width="1.2"/><rect x="2.5" y="2.5" width="13.5" height="6" rx="1.2" fill="currentColor"/><rect x="20.2" y="3.5" width="1.6" height="4" rx="0.8" fill="currentColor"/></svg>
+              </div>
+            </div>
+
+            <!-- SCROLLABLE APP SCREENS -->
+            <div class="app-viewport" id="appViewport">
+
+              <!-- ===================== TAB 1: INÍCIO ===================== -->
+              <section class="app-screen active" id="screen-inicio">
+                <div class="app-top-bar">
+                  <div class="greeting-block">
+                    <div class="script-note">Deus nosso centro ♥</div>
+                    <h1 id="homeGreeting">Paz, Lucas &amp; Mariana</h1>
+                  </div>
+                  <div class="top-actions">
+                    <button class="icon-circle-btn" id="inAppThemeBtn" title="Modo Dia / Quarta Vigília" aria-label="Alternar tema">
+                      <span id="inAppThemeEmoji">🌙</span>
+                    </button>
+                    <button class="icon-circle-btn" onclick="openNotificationsSheet()" aria-label="Notificações">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                      <span class="notif-dot"></span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Dynamic Persona Ribbon -->
+                <div class="persona-ribbon casal" id="personaRibbon">
+                  <span id="personaRibbonText">Jornada: Cordão de Três Dobras · Rai &amp; Lu</span>
+                  <button onclick="openOnboarding()">Trocar</button>
+                </div>
+
+                <!-- Live / Quarta Vigília + Natal Campaign Card -->
+                <div class="vigilia-banner">
+                  <div class="vigilia-top">
+                    <span class="live-badge"><span class="live-pulse"></span> Quarta Vigília · 03:00</span>
+                    <span style="font-size:11px; color:#E5C07B; font-weight:700;">Série Lucas · Dia 3/24</span>
+                  </div>
+                  <h3>Buscando Deus na Madrugada</h3>
+                  <p>Lucas 4 e Quarta Vigília às 03h · e Live de Oração toda quarta-feira às 12h com Rai &amp; Lu.</p>
+                  <div class="vigilia-actions">
+                    <button class="btn-gold" id="btnRemindVigilia" onclick="toggleVigiliaReminder()">🔔 Me lembrar suavemente</button>
+                    <button class="btn-ghost-light" onclick="switchTab('altar'); switchAltarPane('vigilia')">Preparar</button>
+                  </div>
+                </div>
+
+                <!-- Momento Diário (Adapts per Persona) -->
+                <div class="devotional-card">
+                  <div class="devotional-header">
+                    <span class="track-chip casal" id="devTrackChip">✦ Momento Diário · Casais</span>
+                    <span class="meta-time" id="devMetaTime">6 min · Áudio + ARA</span>
+                  </div>
+                  <h2 id="devTitle">Nossa casa, um verdadeiro altar</h2>
+                  <div class="devotional-verse-preview" id="devVersePreview">
+                    “Melhor é serem dois do que um... o cordão de três dobras não se rebenta com facilidade.” — Ec 4:9-12
+                  </div>
+                  <div class="devotional-footer">
+                    <div class="host-mini">
+                      <div class="host-avatar casal" id="devAvatar">R&amp;L</div>
+                      <span id="devHostLabel">Com Rai &amp; Lu</span>
+                    </div>
+                    <button class="btn-primary" onclick="openDevotionalSheet()">Abrir Palavra →</button>
+                  </div>
+                </div>
+
+                <!-- Continuar Ouvindo -->
+                <div class="section-row">
+                  <h3>Continuar ouvindo</h3>
+                  <button onclick="switchTab('cast')">Ver todos</button>
+                </div>
+                <button class="continue-card" onclick="openPlayer(0)">
+                  <div class="ep-thumb thumb-parchment">
+                    <span>#22</span>
+                    <small>Cast</small>
+                  </div>
+                  <div class="continue-info">
+                    <div class="ep-title">O que você tem feito com o ouro do Egito?</div>
+                    <div class="ep-sub">28 min ouvidos · faltam 39 min</div>
+                    <div class="progress-track"><div class="progress-fill" style="width: 42%;"></div></div>
+                  </div>
+                  <div class="play-circle-sm">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                  </div>
+                </button>
+
+                <!-- Trilhas do Ministério -->
+                <div class="section-row">
+                  <h3>Trilhas do Carta Aberta</h3>
+                  <button onclick="switchTab('palavra')">Explorar</button>
+                </div>
+                <div class="h-scroll">
+                  <button class="pillar-mini-card" onclick="openFilteredTrilha('eles')">
+                    <div class="pillar-icon-box" style="background:var(--track-eles-bg); color:var(--track-eles);">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    </div>
+                    <h4>Dele para Eles</h4>
+                    <p>Com Rai · Homens segundo o coração de Deus</p>
+                  </button>
+
+                  <button class="pillar-mini-card" onclick="openFilteredTrilha('elas')">
+                    <div class="pillar-icon-box" style="background:var(--track-elas-bg); color:var(--track-elas);">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                    </div>
+                    <h4>Dele para Elas</h4>
+                    <p>Com Lu · Fé livre de religiosidade</p>
+                  </button>
+
+                  <button class="pillar-mini-card" onclick="openFilteredTrilha('casal')">
+                    <div class="pillar-icon-box" style="background:var(--track-casal-bg); color:var(--track-casal);">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg>
+                    </div>
+                    <h4>Juntos no Altar</h4>
+                    <p>Rai &amp; Lu · Aliança e oração no lar</p>
+                  </button>
+
+                  <button class="pillar-mini-card" onclick="openFilteredTrilha('biblia')">
+                    <div class="pillar-icon-box" style="background:var(--track-vigilia-bg); color:var(--track-vigilia);">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                    </div>
+                    <h4>Estudos Bíblicos</h4>
+                    <p>Êxodo 16, Lucas, 1 Reis 13 e Betel</p>
+                  </button>
+                </div>
+
+                <!-- Pílulas de Palavra (Top Shorts Curados) -->
+                <div class="section-row">
+                  <h3>Pílulas de Palavra</h3>
+                  <button onclick="showToast('Curadoria finita de cortes — sem rolagem infinita')">Curadoria</button>
+                </div>
+                <div class="h-scroll">
+                  <button class="pilula-card p1" onclick="openPilula('Deus é autoridade. Não autoritário.', 'Lu · 0:54 · 7,5k views', 'A autoridade de Deus protege e direciona com amor — nunca oprime ou manipula. Isso transforma também como exercemos liderança em casa.', 'Mateus 20:25-28')">
+                    <span class="pilula-tag">Autoridade</span>
+                    <div class="pilula-quote">“Deus é autoridade. Não autoritário.”</div>
+                    <div class="pilula-meta">▶ 0:54 · Mais assistido</div>
+                  </button>
+
+                  <button class="pilula-card p2" onclick="openPilula('Você não precisa de intermediadores para ir a Jesus.', 'Lu · 0:48 · 6,8k views', 'O véu se rasgou. Você pode ter relacionamento direto, diário e íntimo com Jesus sem depender da fé emprestada de ninguém.', 'Hebreus 4:16')">
+                    <span class="pilula-tag">Intimidade</span>
+                    <div class="pilula-quote">“Você pode ter relacionamento direto com Jesus.”</div>
+                    <div class="pilula-meta">▶ 0:48 · Palavra</div>
+                  </button>
+
+                  <button class="pilula-card p3" onclick="openPilula('Nossa casa tem sido de verdade um altar a Deus?', 'Rai & Lu · 1:02 · 4,7k views', 'A fé não termina no culto de domingo. O verdadeiro altar começa na maneira como tratamos, ouvimos e oramos por quem vive dentro da nossa casa.', 'Josué 24:15')">
+                    <span class="pilula-tag">Lar</span>
+                    <div class="pilula-quote">“Nossa casa tem sido um verdadeiro altar?”</div>
+                    <div class="pilula-meta">▶ 1:02 · Casais</div>
+                  </button>
+
+                  <button class="pilula-card p4" onclick="openPilula('Somos corpo, alma e espírito.', 'Rai · 0:58 · 5,7k views', 'Para ser o homem segundo o coração de Deus, o espírito guiado pela Palavra precisa governar a alma e educar o corpo.', '1 Tessalonicenses 5:23')">
+                    <span class="pilula-tag">Eles</span>
+                    <div class="pilula-quote">“Como ser o homem segundo o coração de Deus?”</div>
+                    <div class="pilula-meta">▶ 0:58 · Rai</div>
+                  </button>
+                </div>
+              </section>
+
+              <!-- ===================== TAB 2: PALAVRA ===================== -->
+              <section class="app-screen" id="screen-palavra">
+                <div class="app-top-bar">
+                  <div class="greeting-block">
+                    <div class="script-note">Discipulado organizado</div>
+                    <h1>Palavra &amp; Trilhas</h1>
+                  </div>
+                </div>
+
+                <div class="filter-chips" id="trilhaFilters">
+                  <button class="chip-btn active" data-filter="all">Todas</button>
+                  <button class="chip-btn" data-filter="eles">Eles (Rai)</button>
+                  <button class="chip-btn" data-filter="elas">Elas (Lu)</button>
+                  <button class="chip-btn" data-filter="casal">Casais</button>
+                  <button class="chip-btn" data-filter="biblia">Bíblia</button>
+                </div>
+
+                <div id="trilhasContainer"></div>
+
+                <!-- Private Battle & SOS Card -->
+                <div class="sos-card">
+                  <span class="track-chip eles">🔒 Área Privada · Protegida por PIN</span>
+                  <h4>Planos de Batalha &amp; Restauração</h4>
+                  <p>Caminhadas discretas de 14 a 21 dias: <strong>Desintoxicação da Pornografia</strong> (Rai), <strong>Liberando Perdão</strong> (#15) e <strong>Entregando o Controle</strong> (#19).</p>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn-primary" onclick="openSosSheet()">🕊️ Botão SOS de Oração</button>
+                    <button class="btn-secondary" onclick="showToast('Plano 21 Dias de Pureza iniciado no modo privado')">Iniciar 21 Dias</button>
+                  </div>
+                </div>
+              </section>
+
+              <!-- ===================== TAB 3: ALTAR ===================== -->
+              <section class="app-screen" id="screen-altar">
+                <div class="app-top-bar">
+                  <div class="greeting-block">
+                    <div class="script-note">Vida de oração no seu lar</div>
+                    <h1>Altar</h1>
+                  </div>
+                </div>
+
+                <div class="sub-tabs" id="altarSubTabs">
+                  <button class="active" data-altar="casal">Juntos no Altar</button>
+                  <button data-altar="vigilia">Quarta Vigília</button>
+                  <button data-altar="mural">Intercessão</button>
+                </div>
+
+                <!-- ALTAR SUBPANE A: JUNTOS NO ALTAR (CASAL) -->
+                <div class="altar-pane active" id="altar-casal">
+                  <div class="cordao-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                      <span class="track-chip casal">Cordão de Três Dobras</span>
+                      <span class="meta-time">Pareado · #CARTA-412</span>
+                    </div>
+
+                    <div class="cordao-avatars">
+                      <div class="couple-node">
+                        <div class="couple-circle" style="background:#2C4A5C;">L<span class="couple-check">✓</span></div>
+                        <small style="font-size:11px; font-weight:700;">Lucas</small>
+                      </div>
+                      <div class="cordao-center" title="Deus no centro">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M5 9h14"/></svg>
+                      </div>
+                      <div class="couple-node">
+                        <div class="couple-circle" style="background:#A35750;">M<span class="couple-check">✓</span></div>
+                        <small style="font-size:11px; font-weight:700;">Mariana</small>
+                      </div>
+                    </div>
+
+                    <div class="mesa-question">
+                      <small>✦ Ambos concluíram hoje · Pergunta da Mesa</small>
+                      <p>“Em que área da nossa rotina você sente que posso te ouvir melhor esta semana?”</p>
+                    </div>
+                  </div>
+
+                  <div class="section-row">
+                    <h3>Cartas Abertas do Casal</h3>
+                    <button onclick="toggleLetterComposer()">+ Escrever Carta</button>
+                  </div>
+
+                  <div class="composer-box" id="letterComposer" style="display:none;">
+                    <input type="text" id="letterTitleInput" placeholder="Título (ex: Gratidão pela nossa casa)" />
+                    <textarea id="letterBodyInput" rows="3" placeholder="Escreva uma carta de honra, perdão ou oração para seu cônjuge..."></textarea>
+                    <div style="display:flex; justify-content:flex-end; gap:8px;">
+                      <button class="btn-secondary" onclick="toggleLetterComposer()">Cancelar</button>
+                      <button class="btn-primary" onclick="sendCoupleLetter()">Enviar Carta ✉️</button>
+                    </div>
+                  </div>
+
+                  <div id="coupleLettersList"></div>
+                </div>
+
+                <!-- ALTAR SUBPANE B: QUARTA VIGÍLIA -->
+                <div class="altar-pane" id="altar-vigilia">
+                  <div class="timer-card">
+                    <span class="live-badge" style="margin-bottom:4px;">🕯️ Modo Oração Guiada</span>
+                    <div class="timer-ring">
+                      <div class="timer-digits" id="timerDisplay">20:00</div>
+                      <div class="timer-phase" id="timerPhase">1. Silêncio &amp; Adoração</div>
+                    </div>
+                    <div class="timer-presets">
+                      <button onclick="setTimerMinutes(10, this)">10 min</button>
+                      <button class="active" onclick="setTimerMinutes(20, this)">20 min</button>
+                      <button onclick="setTimerMinutes(30, this)">30 min</button>
+                      <button onclick="setTimerMinutes(60, this)">60 min</button>
+                    </div>
+                    <div style="display:flex; justify-content:center; gap:10px;">
+                      <button class="btn-gold" id="btnToggleTimer" onclick="togglePrayerTimer()">▶ Iniciar Oração</button>
+                      <button class="btn-ghost-light" onclick="resetPrayerTimer()">Reiniciar</button>
+                    </div>
+                  </div>
+
+                  <div class="devotional-card" style="padding:14px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+                      <strong style="font-size:13.5px;">Próxima Live · Quarta Vigília</strong>
+                      <span class="track-chip vigilia">Sex · 03:00</span>
+                    </div>
+                    <p style="font-size:12px; color:var(--text-secondary); margin:0 0 10px; line-height:1.45;">
+                      Tema: <strong>Lucas 4 e Quarta Vigília</strong>. Ative o modo escuro suave para orar sem cansar a visão.
+                    </p>
+                    <button class="btn-secondary" onclick="toggleTheme()">🌙 Alternar Tema Madrugada</button>
+                  </div>
+                </div>
+
+                <!-- ALTAR SUBPANE C: MURAL DE INTERCESSÃO -->
+                <div class="altar-pane" id="altar-mural">
+                  <div class="composer-box">
+                    <strong style="display:block; font-size:12.5px; margin-bottom:7px;">“Você pode mudar o mundo de uma pessoa: ORANDO!”</strong>
+                    <textarea id="prayerInput" rows="2" placeholder="Compartilhe seu pedido de oração (pode ser anônimo)..."></textarea>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                      <label style="font-size:11.5px; color:var(--text-secondary); display:flex; align-items:center; gap:5px;">
+                        <input type="checkbox" id="prayerAnon" /> Enviar como anônimo
+                      </label>
+                      <button class="btn-primary" onclick="addPrayerRequest()">Pedir Oração</button>
+                    </div>
+                  </div>
+
+                  <div id="prayerWallList"></div>
+                </div>
+              </section>
+
+              <!-- ===================== TAB 4: CAST ===================== -->
+              <section class="app-screen" id="screen-cast">
+                <div class="app-top-bar">
+                  <div class="greeting-block">
+                    <div class="script-note">Acervo @cartabertacast</div>
+                    <h1>Carta Aberta Cast</h1>
+                  </div>
+                  <button class="btn-secondary" id="castSortBtn" onclick="toggleCastSort()" style="font-size:11px; padding:6px 10px;">↓ Recentes</button>
+                </div>
+
+                <div class="sub-tabs" id="castModeTabs" style="grid-template-columns: 1fr 1fr; margin-bottom:12px;">
+                  <button class="active" data-cast-mode="chronological" onclick="setCastViewMode('chronological')">🕒 Cronológico</button>
+                  <button data-cast-mode="series" onclick="setCastViewMode('series')">📚 Por Séries</button>
+                </div>
+
+                <div class="search-box">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input type="text" id="castSearchInput" placeholder="Buscar vídeo, série ou livro bíblico..." oninput="renderEpisodes()" />
+                </div>
+
+                <div class="filter-chips" id="castFilters">
+                  <button class="chip-btn active" data-cast-filter="all">Todos</button>
+                  <button class="chip-btn" data-cast-filter="podcast">Podcast</button>
+                  <button class="chip-btn" data-cast-filter="eles">Dele para Eles</button>
+                  <button class="chip-btn" data-cast-filter="elas">Dele para Elas</button>
+                  <button class="chip-btn" data-cast-filter="live">Lives de Oração</button>
+                </div>
+
+                <div id="episodesList"></div>
+              </section>
+
+              <!-- ===================== TAB 5: MINHA CARTA ===================== -->
+              <section class="app-screen" id="screen-carta">
+                <div class="journal-header-card">
+                  <div class="journal-script">Deus nosso centro ♥</div>
+                  <p style="font-size:12px; color:var(--text-secondary); margin:4px 0 0;">Caderno Espiritual &amp; Memórias de Betel</p>
+                  <div class="rhythm-dots" aria-label="Ritmo de Graça da Semana">
+                    <div class="rhythm-day"><div class="rhythm-dot done">✓</div>D</div>
+                    <div class="rhythm-day"><div class="rhythm-dot done">✓</div>S</div>
+                    <div class="rhythm-day"><div class="rhythm-dot done">✓</div>T</div>
+                    <div class="rhythm-day"><div class="rhythm-dot"></div>Q</div>
+                    <div class="rhythm-day"><div class="rhythm-dot done">✓</div>Q</div>
+                    <div class="rhythm-day"><div class="rhythm-dot done">✓</div>S</div>
+                    <div class="rhythm-day"><div class="rhythm-dot"></div>S</div>
+                  </div>
+                  <p style="font-size:11px; color:var(--text-muted); margin:9px 0 0;">Ritmo de Graça: 5 encontros esta semana · sem culpa, só presença.</p>
+                </div>
+
+                <div class="composer-box">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <strong style="font-size:13px;">Nova anotação na Minha Carta</strong>
+                    <select id="noteTypeSelect" style="font-size:11px; border:1px solid var(--border-subtle); background:var(--bg-warm); border-radius:99px; padding:3px 9px;">
+                      <option value="Reflexão">Reflexão</option>
+                      <option value="Memória de Betel">Memória de Betel</option>
+                      <option value="Oração">Oração</option>
+                    </select>
+                  </div>
+                  <textarea id="noteInput" rows="2" placeholder="O que Deus falou ao seu coração hoje?"></textarea>
+                  <div style="display:flex; justify-content:flex-end;">
+                    <button class="btn-primary" onclick="addJournalNote()">Guardar na Carta ✒️</button>
+                  </div>
+                </div>
+
+                <div class="section-row">
+                  <h3>Anotações Guardadas</h3>
+                  <span class="meta-time" id="notesCount">3 registros</span>
+                </div>
+                <div id="journalNotesList"></div>
+
+                <div class="settings-card">
+                  <div class="setting-row">
+                    <span>Tamanho da letra bíblica</span>
+                    <div class="segmented" style="padding:2px;">
+                      <button onclick="setFontScale(0.92, this)">A-</button>
+                      <button class="active" onclick="setFontScale(1, this)">A</button>
+                      <button onclick="setFontScale(1.16, this)">A+</button>
+                    </div>
+                  </div>
+                  <div class="setting-row">
+                    <span>Tema (Pergaminho / Vigília)</span>
+                    <button class="btn-secondary" onclick="toggleTheme()">Alternar 🌓</button>
+                  </div>
+                  <div class="setting-row">
+                    <span>Revisitar Onboarding</span>
+                    <button class="btn-secondary" onclick="openOnboarding()">Abrir →</button>
+                  </div>
+                </div>
+              </section>
+
+            </div>
+
+            <!-- FLOATING PERSISTENT MINI-PLAYER -->
+            <div class="mini-player" id="miniPlayer">
+              <div class="ep-thumb thumb-parchment" style="width:38px; height:38px; border-radius:9px;">
+                <span style="font-size:12px;" id="miniEpCode">#22</span>
+              </div>
+              <button class="mini-player-info" onclick="openPlayer(currentEpisodeIdx)">
+                <strong id="miniEpTitle">O que você tem feito com o ouro do Egito?</strong>
+                <small id="miniEpStatus">Só Áudio · 28:14 / 1:07:52</small>
+              </button>
+              <button class="play-circle-sm" id="miniPlayBtn" onclick="toggleAudioPlay()" aria-label="Play/Pause">▶</button>
+            </div>
+
+            <!-- BOTTOM NAVIGATION BAR (5 CLEAR TABS) -->
+            <nav class="bottom-nav" aria-label="Navegação principal do aplicativo">
+              <button class="nav-item active" data-tab="inicio" onclick="switchTab('inicio')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+                <span>Início</span>
+              </button>
+
+              <button class="nav-item" data-tab="palavra" onclick="switchTab('palavra')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h7a3 3 0 0 1 3 3v14a2.5 2.5 0 0 0-2.5-2.5H2V4z"/><path d="M22 4h-7a3 3 0 0 0-3 3v14a2.5 2.5 0 0 1 2.5-2.5H22V4z"/></svg>
+                <span>Palavra</span>
+              </button>
+
+              <button class="nav-item center-altar" data-tab="altar" onclick="switchTab('altar')">
+                <div class="nav-icon-wrap">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c2 3.2 4 5.5 4 8.2a4 4 0 0 1-8 0C8 7.5 10 5.2 12 2z"/><path d="M5 19h14"/><path d="M8 22h8"/></svg>
+                </div>
+                <span>Altar</span>
+              </button>
+
+              <button class="nav-item" data-tab="cast" onclick="switchTab('cast')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                <span>Cast</span>
+              </button>
+
+              <button class="nav-item" data-tab="carta" onclick="switchTab('carta')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+                <span>Carta</span>
+              </button>
+            </nav>
+
+            <!-- ==================== OVERLAY 1: ONBOARDING ==================== -->
+            <div class="phone-overlay onboarding-overlay" id="overlay-onboarding">
+              <div>
+                <div class="onb-hero">
+                  <svg width="58" height="58" viewBox="0 0 64 64" fill="none">
+                    <rect width="64" height="64" rx="18" fill="#151C26"/>
+                    <path d="M14 23C14 20.8 15.8 19 18 19H46C48.2 19 50 20.8 50 23V43C50 45.2 48.2 47 46 47H18C15.8 47 14 45.2 14 43V23Z" stroke="#D4A85F" stroke-width="2.3"/>
+                    <path d="M15.5 22.5L32 34.5L48.5 22.5" stroke="#D4A85F" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M32 13V24" stroke="#E5C07B" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M23 47C26.5 43.5 37.5 43.5 41 47" stroke="#E5C07B" stroke-width="1.8" stroke-linecap="round"/>
+                  </svg>
+                  <h1>A mesa está posta.</h1>
+                  <p class="onb-verse">“O cordão de três dobras não se rebenta com facilidade.” — Ec 4:12</p>
+                </div>
+
+                <p style="font-size:12.5px; text-align:center; color:var(--text-secondary); margin:0 0 14px;">
+                  Escolha como deseja iniciar sua caminhada hoje (você sempre terá acesso a todo o acervo):
+                </p>
+
+                <button class="onb-option" data-onb-persona="eles" onclick="selectOnboardingPersona('eles')">
+                  <div class="host-avatar rai" style="width:40px; height:40px; font-size:15px;">Rai</div>
+                  <div>
+                    <h4>Sou Homem · Dele para Eles</h4>
+                    <p>Palavra direta do Rai sobre caráter, liderança no lar e santidade.</p>
+                  </div>
+                </button>
+
+                <button class="onb-option" data-onb-persona="elas" onclick="selectOnboardingPersona('elas')">
+                  <div class="host-avatar lu" style="width:40px; height:40px; font-size:15px;">Lu</div>
+                  <div>
+                    <h4>Sou Mulher · Dele para Elas</h4>
+                    <p>Ensinos da Lu sobre intimidade sem religiosidade, perdão e lar.</p>
+                  </div>
+                </button>
+
+                <button class="onb-option selected" data-onb-persona="casal" onclick="selectOnboardingPersona('casal')">
+                  <div class="host-avatar casal" style="width:40px; height:40px; font-size:13px;">R&amp;L</div>
+                  <div>
+                    <h4>Somos um Casal · Juntos no Altar</h4>
+                    <p>Caminhada com Rai &amp; Lu, devocional sincronizado e Cartas Abertas.</p>
+                  </div>
+                </button>
+
+                <div class="pair-code-box" id="onbPairBox">
+                  <span>Código opcional para parear cônjuge:</span>
+                  <code>CARTA-412</code>
+                </div>
+              </div>
+
+              <button class="btn-primary" style="width:100%; justify-content:center; padding:13px;" onclick="closeOverlay('overlay-onboarding'); showToast('Jornada personalizada pronta!')">
+                Entrar no Carta Aberta →
+              </button>
+            </div>
+
+            <!-- ==================== OVERLAY 2: MOMENTO DIÁRIO ==================== -->
+            <div class="phone-overlay" id="overlay-devotional">
+              <div class="overlay-head">
+                <button class="btn-secondary" onclick="closeOverlay('overlay-devotional')">← Voltar</button>
+                <span>Momento Diário</span>
+                <button class="btn-secondary" onclick="cycleFontScale()">Aa</button>
+              </div>
+              <div class="overlay-body" id="devotionalSheetBody"></div>
+            </div>
+
+            <!-- ==================== OVERLAY 3: PLAYER HÍBRIDO ==================== -->
+            <div class="phone-overlay" id="overlay-player">
+              <div class="overlay-head">
+                <button class="btn-secondary" onclick="closeOverlay('overlay-player')">↓ Minimizar</button>
+                <span>Carta Aberta Cast</span>
+                <button class="btn-secondary" id="btnOfflineEp" onclick="toggleOfflineDownload()">⬇ Offline</button>
+              </div>
+              <div class="overlay-body" id="playerSheetBody"></div>
+            </div>
+
+            <!-- ==================== OVERLAY 4: DETALHE DA TRILHA / PÍLULA / SOS ==================== -->
+            <div class="phone-overlay" id="overlay-detail">
+              <div class="overlay-head">
+                <button class="btn-secondary" onclick="closeOverlay('overlay-detail')">← Voltar</button>
+                <span id="detailSheetLabel">Estudo</span>
+                <span style="width:52px;"></span>
+              </div>
+              <div class="overlay-body" id="detailSheetBody"></div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: ACTIVE SCREEN UX RATIONALE -->
+      <aside class="stage-right">
+        <div class="info-panel" id="uxAnnotationPanel">
+          <div class="info-kicker">Decisões de UX da Tela Atual</div>
+          <h2 id="uxPanelTitle">Início Adaptativo</h2>
+          <p id="uxPanelDesc">A tela inicial responde em 2 segundos à pergunta “o que há para mim hoje?” sem exigir busca nem rolagem infinita.</p>
+          <ul class="feature-checklist" id="uxPanelBullets"></ul>
+        </div>
+
+        <div class="info-panel">
+          <div class="info-kicker">Problemas Reais Resolvidos</div>
+          <ul class="feature-checklist">
+            <li><strong>0 playlists no YouTube →</strong> Tudo organizado nas trilhas <em>Eles</em>, <em>Elas</em>, <em>Casais</em> e <em>Estudos Bíblicos</em>.</li>
+            <li><strong>Lives de até 835 views sem agenda fixa →</strong> Card da <em>Quarta Vigília</em> com lembrete suave e modo escuro automático.</li>
+            <li><strong>Comunidade desativada no YT →</strong> <em>Mural de Intercessão</em> pastoral (só botão “Orei por você”, sem toxidade).</li>
+            <li><strong>Estudo sem ação prática →</strong> Todo episódio conecta versículos ARA e o caderno <em>Minha Carta</em>.</li>
+          </ul>
+        </div>
+      </aside>
+
+    </section>
+  </main>
+
+  <!-- ====================================================================
+       VIEW 2: VISUAL IDENTITY & DESIGN SYSTEM BRANDBOOK
+       ==================================================================== -->
+  <section class="workspace-view" id="view-brandbook">
+    <div class="brandbook-container">
+
+      <div class="bb-hero">
+        <div>
+          <div class="info-kicker" style="color:#E5C07B;">Identidade Visual &amp; Design System · v1.0</div>
+          <h1>Pergaminho, Estúdio &amp; Três Dobras</h1>
+          <p>
+            A identidade visual do aplicativo <strong>Carta Aberta</strong> une o acolhimento artesanal das artes da Temporada 3 e da capa de pergaminho/pena do Podcast #22 com a reverência noturna do estúdio escuro e da Quarta Vigília às 03h. Clique em qualquer cor abaixo para copiar o código HEX.
+          </p>
+        </div>
+        <div>
+          <div class="bb-app-icons">
+            <div>
+              <div class="app-icon-tile dark-icon">
+                <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+                  <path d="M12 22C12 19.8 13.8 18 16 18H48C50.2 18 52 19.8 52 22V44C52 46.2 50.2 48 48 48H16C13.8 48 12 46.2 12 44V22Z" stroke="#D4A85F" stroke-width="2.4"/>
+                  <path d="M13.5 21.5L32 35L50.5 21.5" stroke="#D4A85F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M32 10V23" stroke="#E5C07B" stroke-width="2.1" stroke-linecap="round"/>
+                  <path d="M21 48C25.5 43.8 38.5 43.8 43 48" stroke="#E5C07B" stroke-width="1.9" stroke-linecap="round"/>
+                  <path d="M18 44C24 40.5 40 40.5 46 44" stroke="#D4A85F" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/>
+                </svg>
+              </div>
+              <div class="app-icon-label">Ícone Padrão (iOS / Android)</div>
+            </div>
+            <div>
+              <div class="app-icon-tile light-icon">
+                <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+                  <path d="M12 22C12 19.8 13.8 18 16 18H48C50.2 18 52 19.8 52 22V44C52 46.2 50.2 48 48 48H16C13.8 48 12 46.2 12 44V22Z" stroke="#231A14" stroke-width="2.4"/>
+                  <path d="M13.5 21.5L32 35L50.5 21.5" stroke="#8C5A2B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M32 10V23" stroke="#C89B54" stroke-width="2.1" stroke-linecap="round"/>
+                  <path d="M21 48C25.5 43.8 38.5 43.8 43 48" stroke="#8C5A2B" stroke-width="1.9" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="app-icon-label">Ícone Alternativo (Pergaminho)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PALETA LIGHT & DARK -->
+      <div class="bb-section">
+        <h2>Paleta de Cores — Tema Claro (Pergaminho Vivo) &amp; Tema Escuro (Quarta Vigília)</h2>
+        <p>Contraste verificado WCAG AA/AAA para leitura bíblica confortável de manhã ou na vigília das 03h.</p>
+        <div class="swatch-grid" id="coreSwatches"></div>
+      </div>
+
+      <!-- PALETA DAS TRILHAS -->
+      <div class="bb-section">
+        <h2>Cores Semânticas das Trilhas Ministeriais</h2>
+        <p>Diferenciação imediata entre os ministérios do Rai (Homens), da Lu (Mulheres), Casais e Oração — harmônicas, maduras e sem estereótipos.</p>
+        <div class="swatch-grid" id="trackSwatches"></div>
+      </div>
+
+      <!-- TIPOGRAFIA -->
+      <div class="bb-section">
+        <h2>Sistema Tipográfico</h2>
+        <p>Inspirado no encontro tipográfico das artes oficiais da Temporada 3: serifa clássica editorial + sans-serif humanista + assinatura afetiva.</p>
+        <div class="type-grid">
+          <div class="type-card">
+            <div class="info-kicker">Display &amp; Escrituras</div>
+            <div class="type-sample-display">Cormorant Garamond</div>
+            <p style="font-size:12.5px; color:var(--text-secondary); margin:0;">
+              Títulos de séries, versículos bíblicos em destaque e Cartas Abertas. Transmite reverência, calma e estética epistolar.
+            </p>
+          </div>
+          <div class="type-card">
+            <div class="info-kicker">Interface &amp; Leitura UI</div>
+            <div class="type-sample-ui">Plus Jakarta Sans</div>
+            <p style="font-size:12.5px; color:var(--text-secondary); margin:0;">
+              Botões, navegação, metadados, capítulos e leitura longa no celular. Excelente clareza para públicos de 20 a 65+ anos.
+            </p>
+          </div>
+          <div class="type-card">
+            <div class="info-kicker">Assinatura Afetiva (Uso Cirúrgico)</div>
+            <div class="type-sample-script">Deus nosso centro ♥</div>
+            <p style="font-size:12.5px; color:var(--text-secondary); margin:0;">
+              <strong>Caveat</strong> — reservada apenas à frase-assinatura do casal, ao topo do caderno <em>Minha Carta</em> e às dedicatórias conjugais.
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>

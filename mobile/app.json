@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Carta Aberta",
+    "slug": "carta-aberta-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "scheme": "cartaaberta",
+    "splash": {
+      "backgroundColor": "#151C26",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "br.com.cartaabertacast.app",
+      "infoPlist": {
+        "UIBackgroundModes": ["audio"],
+        "NSMicrophoneUsageDescription": "Não utilizamos microfone no momento."
+      }
+    },
+    "android": {
+      "package": "br.com.cartaabertacast.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#151C26"
+      },
+      "permissions": [
+        "FOREGROUND_SERVICE",
+        "WAKE_LOCK"
+      ]
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-font"
+    ]
+  }
+}

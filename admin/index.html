@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Pastoral Rai & Lu — Carta Aberta Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <div class="admin-layout">
+
+    <!-- SIDEBAR PASTORAL -->
+    <aside class="sidebar">
+      <div>
+        <div class="brand-lockup">
+          <svg width="38" height="38" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect width="64" height="64" rx="16" fill="#151C26"/>
+            <path d="M14 23C14 20.8 15.8 19 18 19H46C48.2 19 50 20.8 50 23V43C50 45.2 48.2 47 46 47H18C15.8 47 14 45.2 14 43V23Z" stroke="#D4A85F" stroke-width="2.3"/>
+            <path d="M15.5 22.5L32 34.5L48.5 22.5" stroke="#D4A85F" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M32 13V24" stroke="#E5C07B" stroke-width="2" stroke-linecap="round"/>
+            <path d="M23 47C26.5 43.5 37.5 43.5 41 47" stroke="#E5C07B" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <h1>CARTA ABERTA</h1>
+            <small>Painel Rai &amp; Lu ♥</small>
+          </div>
+        </div>
+
+        <nav class="nav-menu" aria-label="Menu do Painel Administrativo">
+          <button class="nav-btn active" data-pane="dashboard">
+            <span>🏠 Visão Geral</span>
+          </button>
+          <button class="nav-btn" data-pane="devotionals">
+            <span>📖 Momento Diário</span>
+            <span class="badge-count" id="navCountDev">3</span>
+          </button>
+          <button class="nav-btn" data-pane="episodes">
+            <span>🎙️ Trilhas &amp; YouTube</span>
+            <span class="badge-count" id="navCountEp">6</span>
+          </button>
+          <button class="nav-btn" data-pane="lives">
+            <span>🕯️ Lives &amp; Vigílias</span>
+            <span class="badge-count" id="navCountLives">3</span>
+          </button>
+          <button class="nav-btn" data-pane="notifications">
+            <span>🔔 Notificações &amp; Push</span>
+            <span class="badge-count" id="navCountNotifs">3</span>
+          </button>
+          <button class="nav-btn" data-pane="prayers">
+            <span>🙏 Mural de Intercessão</span>
+            <span class="badge-count" id="navCountPrayers">3</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <a class="btn-secondary" href="../prototype/index.html" style="justify-content:center;">📱 Abrir Protótipo Mobile</a>
+        <button class="btn-secondary" id="adminThemeBtn" style="justify-content:center;">🌙 Modo Quarta Vigília</button>
+        <button class="btn-secondary" onclick="exportAppJson()" style="justify-content:center;">⬇ Exportar JSON p/ App</button>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="main-area">
+
+      <!-- ==================== PANE 1: DASHBOARD ==================== -->
+      <section class="view-pane active" id="pane-dashboard">
+        <div class="topbar">
+          <div>
+            <h2>Paz, Rai &amp; Lu</h2>
+            <p>Gerencie o aplicativo Carta Aberta (Android &amp; iOS) em poucos cliques — sem código.</p>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn-secondary" onclick="switchPane('notifications')">🔔 Criar Notificação Livre</button>
+            <button class="btn-secondary" onclick="switchPane('episodes')">+ Importar vídeo do YouTube</button>
+            <button class="btn-primary" onclick="switchPane('devotionals')">+ Novo Momento Diário</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Momentos Diários</div>
+            <div class="kpi-value" id="kpiDev">3</div>
+            <div class="kpi-sub">Ativos para Eles, Elas e Casais</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Episódios nas Trilhas</div>
+            <div class="kpi-value" id="kpiEp">6</div>
+            <div class="kpi-sub">Organizados por ministério</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Lives &amp; Vigílias</div>
+            <div class="kpi-value" id="kpiLives">3</div>
+            <div class="kpi-sub">Quartas 12h · Vigília 03h · Lucas</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Mural de Intercessão</div>
+            <div class="kpi-value" id="kpiPending">1</div>
+            <div class="kpi-sub">Pedido aguardando moderação</div>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="card">
+            <h3>Status Ao Vivo no Aplicativo</h3>
+            <p class="card-sub">Quando vocês entrarem ao vivo no YouTube, ative aqui para mostrar o selo pulsante no topo da Home de todos os usuários.</p>
+            <div class="item-row" style="align-items:center;">
+              <div>
+                <span class="pill live" id="liveNowBadge">OFFLINE NO MOMENTO</span>
+                <h4 id="liveNowTitle">Próxima: Quarta Vigília · Lucas 4 (Sex 03:00)</h4>
+                <p>Ao ativar, o app exibe o botão “Entrar na Live de Oração agora”.</p>
+              </div>
+              <button class="btn-primary" id="btnToggleLiveNow" onclick="toggleLiveStatus()">🔴 Ativar AO VIVO</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Integração com Supabase &amp; YouTube</h3>
+            <p class="card-sub">Este painel já segue exatamente a estrutura do banco em <code>supabase/schema.sql</code>.</p>
+            <p style="font-size:13px; color:var(--text-secondary); line-height:1.55; margin:0 0 12px;">
+              Tudo o que você cadastrar aqui fica salvo no navegador para testes imediatos e pode ser exportado em JSON ou conectado diretamente ao projeto <strong>Supabase</strong> que alimenta o app Android e iOS em tempo real.
+            </p>
+            <button class="btn-secondary" onclick="resetDemoData()">↺ Restaurar dados de exemplo</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PANE 2: MOMENTO DIÁRIO ==================== -->
+      <section class="view-pane" id="pane-devotionals">
+        <div class="topbar">
+          <div>
+            <h2>Momento Diário (Devocionais)</h2>
+            <p>Publique a Palavra diária para Homens (Rai), Mulheres (Lu) ou Casais (Rai &amp; Lu).</p>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="card">
+            <h3>Publicar Novo Devocional</h3>
+            <p class="card-sub">Aparece automaticamente na tela inicial do perfil escolhido.</p>
+            <div class="form-grid">
+              <div class="field">
+                <label>Trilha / Público</label>
+                <select id="devPersona">
+                  <option value="eles">Dele para Eles (Homens · Rai)</option>
+                  <option value="elas">Dele para Elas (Mulheres · Lu)</option>
+                  <option value="casal" selected>Juntos no Altar (Casais · Rai &amp; Lu)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Data de Publicação</label>
+                <input type="date" id="devDate" value="2026-12-04" />
+              </div>
+              <div class="field full">
+                <label>Título da Palavra</label>
+                <input type="text" id="devTitleInput" placeholder="Ex.: Olhos no futuro, coração na fidelidade de Deus" />
+              </div>
+              <div class="field">
+                <label>Referência Bíblica (ARA)</label>
+                <input type="text" id="devVerseRef" placeholder="Ex.: Êxodo 16:4 ARA" />
+              </div>
+              <div class="field">
+                <label>Duração do Áudio</label>
+                <input type="text" id="devDuration" value="6 min" />
+              </div>
+              <div class="field full">
+                <label>Versículo em Destaque (será grifado em amarelo no app)</label>
+                <textarea id="devVerseText" rows="2" placeholder="Texto do versículo na tradução ARA..."></textarea>
+              </div>
+              <div class="field full">
+                <label>Mensagem Devocional</label>
+                <textarea id="devBodyInput" rows="3" placeholder="Escreva a reflexão pastoral do dia..."></textarea>
+              </div>
+              <div class="field full">
+                <label>Pergunta de Mesa (para reflexão ou conversa do casal)</label>
+                <input type="text" id="devQuestionInput" placeholder="Ex.: Em que área precisamos confiar no maná de hoje?" />
+              </div>
+            </div>
+            <button class="btn-primary" onclick="publishDevotional()">✨ Publicar no App</button>
+          </div>
+
+          <div class="card">
+            <h3>Devocionais Publicados</h3>
+            <p class="card-sub">Organizados por público-alvo.</p>
+            <div id="adminDevList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PANE 3: TRILHAS & YOUTUBE IMPORTER ==================== -->
+      <section class="view-pane" id="pane-episodes">
+        <div class="topbar">
+          <div>
+            <h2>Trilhas &amp; Importador do YouTube</h2>
+            <p>Cole qualquer link de vídeo ou live de <strong>@cartabertacast</strong> para organizar automaticamente nas trilhas do app.</p>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="card">
+            <h3>Importar Episódio ou Live</h3>
+            <p class="card-sub">Resolve a falta de playlists no YouTube em segundos.</p>
+
+            <div class="field">
+              <label>Link do YouTube (@cartabertacast)</label>
+              <input type="text" id="ytUrlInput" placeholder="https://www.youtube.com/watch?v=... ou /live/..." oninput="previewYoutubeUrl()" />
+            </div>
+
+            <div class="yt-preview-strip" id="ytPreviewStrip">
+              <div class="yt-thumb-mini" id="ytThumbMini">YT</div>
+              <div>
+                <strong style="font-size:13px;" id="ytParsedTitle">Cole um link do YouTube acima</strong>
+                <p style="font-size:11.5px; color:var(--text-secondary); margin:2px 0 0;" id="ytParsedId">ID do vídeo e miniatura serão detectados automaticamente.</p>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label>Trilha de Destino</label>
+                <select id="epTrackSelect">
+                  <option value="eles">Dele para Eles (Homens · Rai)</option>
+                  <option value="elas">Dele para Elas (Mulheres · Lu)</option>
+                  <option value="casal">Juntos no Altar (Casais · Rai &amp; Lu)</option>
+                  <option value="vigilia">Lives de Oração &amp; Estudos Bíblicos</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Código / Número</label>
+                <input type="text" id="epCodeInput" placeholder="Ex.: #23 ou LIVE" />
+              </div>
+              <div class="field full">
+                <label>Título do Episódio</label>
+                <input type="text" id="epTitleInput" placeholder="Ex.: PODCAST #23 — Permanecendo na direção de Deus" />
+              </div>
+              <div class="field">
+                <label>Duração</label>
+                <input type="text" id="epDurationInput" placeholder="Ex.: 1:02:15" />
+              </div>
+              <div class="field">
+                <label>Passagens Bíblicas Citadas</label>
+                <input type="text" id="epScriptureInput" placeholder="Ex.: 1 Reis 13 · Ec 4:12" />
+              </div>
+              <div class="field full">
+                <label>Capítulos (1 por linha no formato 00:00 Título)</label>
+                <textarea id="epChaptersInput" rows="3" placeholder="00:00 Oração de abertura&#10;15:30 Palavra principal&#10;48:00 Aplicação no lar"></textarea>
+              </div>
+            </div>
+            <button class="btn-primary" onclick="addEpisodeToApp()">🎙️ Adicionar à Trilha do App</button>
+          </div>
+
+          <div class="card">
+            <h3>Catálogo Organizado no App</h3>
+            <p class="card-sub">Todos os episódios prontos para vídeo + áudio em segundo plano.</p>
+            <div id="adminEpisodesList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PANE 4: LIVES, QUARTA VIGÍLIA & PUSH ==================== -->
+      <section class="view-pane" id="pane-lives">
+        <div class="topbar">
+          <div>
+            <h2>Agenda de Lives, Quarta Vigília &amp; Push Suave</h2>
+            <p>Agende as lives de quarta-feira 12h, Quarta Vigília 03h e séries sazonais com aviso gentil no celular.</p>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="card">
+            <h3>Agendar Nova Live / Vigília</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label>Tipo de Encontro</label>
+                <select id="liveTypeSelect" onchange="updatePushPreview()">
+                  <option value="vigilia">Quarta Vigília (03:00 AM)</option>
+                  <option value="casal">Live de Oração (Quarta 12h)</option>
+                  <option value="casal">Estreia Podcast (17h)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Data e Horário</label>
+                <input type="text" id="liveWhenInput" value="Sexta · 03:00" oninput="updatePushPreview()" />
+              </div>
+              <div class="field full">
+                <label>Título da Transmissão</label>
+                <input type="text" id="liveTitleInput" value="Buscando Deus na Madrugada · Lucas 4" oninput="updatePushPreview()" />
+              </div>
+              <div class="field full">
+                <label>Texto da Notificação Push (tom acolhedor)</label>
+                <input type="text" id="livePushInput" value="Quarta Vigília às 03h • Venha buscar a Deus conosco na madrugada, com a permissão de Deus." oninput="updatePushPreview()" />
+              </div>
+            </div>
+
+            <div style="display:flex; gap:9px; flex-wrap:wrap;">
+              <button class="btn-primary" onclick="addLiveSchedule()">📅 Agendar no App</button>
+              <button class="btn-secondary" onclick="showToast('Notificação suave agendada para 10 min antes! 🔔')">🔔 Testar Push Suave</button>
+            </div>
+
+            <div class="push-preview-box">
+              <small style="font-size:10.5px; text-transform:uppercase; letter-spacing:0.08em; color:#E5C07B; font-weight:700;">Prévia na Tela Bloqueada (iOS &amp; Android)</small>
+              <div class="push-bubble">
+                <div class="push-bubble-head">
+                  <span>✉️ CARTA ABERTA</span>
+                  <span id="pushPreviewTime">Sexta · 02:50</span>
+                </div>
+                <strong id="pushPreviewTitle">Buscando Deus na Madrugada · Lucas 4</strong>
+                <p id="pushPreviewBody">Quarta Vigília às 03h • Venha buscar a Deus conosco na madrugada, com a permissão de Deus.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Próximos Encontros Agendados</h3>
+            <div id="adminLivesList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PANE 4.5: NOTIFICAÇÕES & PUSH LIVRE ==================== -->
+      <section class="view-pane" id="pane-notifications">
+        <div class="topbar">
+          <div>
+            <h2>Central de Notificações &amp; Push</h2>
+            <p>Dispare alertas automáticos ao entrar ao vivo ou programar uma live — e crie qualquer notificação livre da maneira que vocês quiserem.</p>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn-primary" onclick="toggleLiveStatus()">🔴 Disparar Alerta “Ao Vivo Agora”</button>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="card">
+            <h3>Criar Notificação Livre (Personalizada)</h3>
+            <p class="card-sub">Escreva do seu jeito, escolha quem recebe e para qual tela o usuário vai ao tocar.</p>
+
+            <div class="form-grid">
+              <div class="field">
+                <label>Tipo de Alerta</label>
+                <select id="customNotifKind" onchange="updateCustomNotifPreview()">
+                  <option value="custom" selected>✉️ Mensagem Livre do Rai &amp; Lu</option>
+                  <option value="live_now">🔴 Estamos AO VIVO Agora</option>
+                  <option value="scheduled">📅 Nova Live Programada</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Público-alvo</label>
+                <select id="customNotifAudience" onchange="updateCustomNotifPreview()">
+                  <option value="all" selected>Todos os usuários do app</option>
+                  <option value="eles">Só Homens (Dele para Eles · Rai)</option>
+                  <option value="elas">Só Mulheres (Dele para Elas · Lu)</option>
+                  <option value="casal">Só Casais (Juntos no Altar)</option>
+                  <option value="vigilia">Quem ativou Quarta Vigília</option>
+                </select>
+              </div>
+              <div class="field full">
+                <label>Título da Notificação</label>
+                <input type="text" id="customNotifTitle" value="Palavra no coração do Rai &amp; da Lu ♥" oninput="updateCustomNotifPreview()" placeholder="Digite o título como quiser..." />
+              </div>
+              <div class="field full">
+                <label>Mensagem</label>
+                <textarea id="customNotifBody" rows="3" oninput="updateCustomNotifPreview()" placeholder="Escreva a mensagem livre para aparecer na tela bloqueada do celular...">“Não pare de orar pela sua casa hoje! Separamos uma Palavra especial para vocês lerem juntos à mesa.”</textarea>
+              </div>
+              <div class="field">
+                <label>Ao tocar, abrir:</label>
+                <select id="customNotifAction">
+                  <option value="open_devotional">Momento Diário</option>
+                  <option value="open_youtube">Live no YouTube (@cartabertacast)</option>
+                  <option value="open_cast">Aba Cast (Vídeos &amp; Séries)</option>
+                  <option value="open_altar">Aba Altar (Oração &amp; Casal)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Quando enviar?</label>
+                <input type="text" id="customNotifSchedule" value="Agora (Imediato)" oninput="updateCustomNotifPreview()" placeholder="Agora ou ex.: Hoje 20:00" />
+              </div>
+            </div>
+
+            <button class="btn-primary" onclick="sendCustomNotification()">🔔 Enviar / Programar Notificação</button>
+
+            <div class="push-preview-box">
+              <small style="font-size:10.5px; text-transform:uppercase; letter-spacing:0.08em; color:#E5C07B; font-weight:700;">Prévia ao vivo no celular (iOS &amp; Android)</small>
+              <div class="push-bubble">
+                <div class="push-bubble-head">
+                  <span id="customPreviewTag">✉️ CARTA ABERTA · TODOS</span>
+                  <span id="customPreviewWhen">Agora</span>
+                </div>
+                <strong id="customPreviewTitle">Palavra no coração do Rai &amp; da Lu ♥</strong>
+                <p id="customPreviewBody">“Não pare de orar pela sua casa hoje! Separamos uma Palavra especial para vocês lerem juntos à mesa.”</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Histórico de Notificações Enviadas &amp; Programadas</h3>
+            <p class="card-sub">Alertas automáticos de Ao Vivo, Lives Programadas e Mensagens Livres.</p>
+            <div id="adminNotifsList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PANE 5: MURAL DE INTERCESSÃO ==================== -->
+      <section class="view-pane" id="pane-prayers">
+        <div class="topbar">
+          <div>
+            <h2>Moderação Pastoral do Mural de Intercessão</h2>
+            <p>Acolha pedidos da comunidade, aprove para o mural e envie o selo <strong>“Rai &amp; Lu oraram por você ♥”</strong>.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Pedidos Recebidos</h3>
+          <p class="card-sub">Sem comentários públicos tóxicos — apenas intercessão genuína e cuidado pastoral.</p>
+          <div id="adminPrayersList"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div class="toast" id="adminToast">Alteração salva!</div>
+  <script src="app.js"></script>
+</body>
+</html>
