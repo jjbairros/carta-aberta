@@ -1,8 +1,7 @@
 // ============================================================================
-// CARTA ABERTA — DESIGN SYSTEM EDITORIAL BÍBLICO (Limpo, Sereno e Minimalista)
-// Baseado na identidade real do canal:
-// - Dia: Pergaminho Algodão, Café/Ébano e Ouro Antigo (Podcast #22 & Temp. 3)
-// - Noite: Estúdio Obsidiana e Ouro Suave (Banner YouTube & Quarta Vigília 03h)
+// CARTA ABERTA — DESIGN SYSTEM "LUZ & SILÊNCIO" (Clean, Arejado e Luminoso)
+// - Dia: Marfim Puro, Folha Branca, Sombras de Seda e Ouro Antigo
+// - Noite: Noite Estrelada Quarta Vigília e Luz de Vela Dourada
 // ============================================================================
 
 export type ThemeMode = 'light' | 'dark';
@@ -29,54 +28,53 @@ export interface ColorPalette {
 }
 
 export const LIGHT_PALETTE: ColorPalette = {
-  bgCanvas: '#FBF8F3',          // Pergaminho Algodão (fundo principal sereno)
-  bgSurface: '#FFFFFF',         // Folha limpa
-  bgWarm: '#F4EFE6',            // Linho suave (blocos sutis sem peso)
-  borderSubtle: '#EAE2D6',      // Hairline 1px editorial
-  borderStrong: '#D9CEC0',
-  textPrimary: '#1E1814',       // Tinta Café/Ébano
-  textSecondary: '#665A50',     // Sépia calmo
-  textMuted: '#94887D',         // Cinza pergaminho
-  brandPrimary: '#966D36',      // Ouro Antigo (único acento nobre)
-  brandPrimarySoft: 'rgba(150, 109, 54, 0.09)',
-  brandGold: '#B89153',
-  brandGoldSoft: 'rgba(184, 145, 83, 0.14)',
-  onBrandPrimary: '#FDFBF7',
-  bibleHighlight: 'rgba(232, 200, 114, 0.32)',
-  // Tons das trilhas ainda mais contidos e harmônicos (zero poluição visual)
+  bgCanvas: '#FCFBF8',          // Marfim quase branco — super limpo e sereno
+  bgSurface: '#FFFFFF',         // Cartão branco puro com sombra etérea
+  bgWarm: '#F5F1EA',            // Linho delicado para chips e inputs
+  borderSubtle: '#EFEAE1',      // Hairline quase invisível
+  borderStrong: '#E2D8C8',
+  textPrimary: '#1A1613',       // Tinta profunda e nítida
+  textSecondary: '#6A5F55',     // Sépia leve
+  textMuted: '#9B9086',         // Cinza suave
+  brandPrimary: '#9A6F34',      // Ouro Antigo nobre
+  brandPrimarySoft: 'rgba(154, 111, 52, 0.09)',
+  brandGold: '#C89E59',
+  brandGoldSoft: 'rgba(200, 158, 89, 0.15)',
+  onBrandPrimary: '#FFFFFF',
+  bibleHighlight: 'rgba(244, 214, 118, 0.38)',
   tracks: {
-    eles: { fg: '#394D59', bg: '#EEF2F4' },
-    elas: { fg: '#8B5A55', bg: '#F6EFEE' },
-    casal: { fg: '#8D6735', bg: '#F5EFE5' },
-    vigilia: { fg: '#4F5E48', bg: '#EFF2EC' },
+    eles: { fg: '#354E5C', bg: '#EFF3F6' },
+    elas: { fg: '#8F5A54', bg: '#F8F0EF' },
+    casal: { fg: '#926932', bg: '#F7F1E7' },
+    vigilia: { fg: '#4D5E46', bg: '#F0F4EE' },
   },
-  liveRed: '#B53D32',
-  liveRedBg: '#FAEEED',
+  liveRed: '#C43D32',
+  liveRedBg: '#FDF0EF',
 };
 
 export const DARK_PALETTE: ColorPalette = {
-  bgCanvas: '#101215',          // Preto Estúdio (Banner @cartabertacast)
-  bgSurface: '#161A1F',         // Cartão discreto
-  bgWarm: '#1D2229',            // Superfície de apoio
-  borderSubtle: '#262C34',      // Hairline noturna
-  borderStrong: '#343C47',
-  textPrimary: '#F3EEE6',       // Pergaminho suave
-  textSecondary: '#A29A90',
-  textMuted: '#726C65',
-  brandPrimary: '#CFA562',      // Ouro Quarta Vigília
-  brandPrimarySoft: 'rgba(207, 165, 98, 0.12)',
-  brandGold: '#DFB97B',
-  brandGoldSoft: 'rgba(223, 185, 123, 0.14)',
-  onBrandPrimary: '#12100D',
-  bibleHighlight: 'rgba(207, 165, 98, 0.22)',
+  bgCanvas: '#0C0F14',          // Noite serena Quarta Vigília
+  bgSurface: '#141922',         // Cartão aveludado
+  bgWarm: '#1C222E',            // Superfície de apoio
+  borderSubtle: '#222936',      // Hairline sutil
+  borderStrong: '#30394A',
+  textPrimary: '#F7F3EC',       // Pergaminho iluminado
+  textSecondary: '#A8A096',
+  textMuted: '#736E68',
+  brandPrimary: '#DFB977',      // Luz Dourada
+  brandPrimarySoft: 'rgba(223, 185, 119, 0.13)',
+  brandGold: '#ECCB8E',
+  brandGoldSoft: 'rgba(236, 203, 142, 0.16)',
+  onBrandPrimary: '#12100C',
+  bibleHighlight: 'rgba(223, 185, 119, 0.24)',
   tracks: {
-    eles: { fg: '#8CB0C4', bg: 'rgba(140, 176, 196, 0.12)' },
-    elas: { fg: '#CFA09B', bg: 'rgba(207, 160, 155, 0.12)' },
-    casal: { fg: '#D8B376', bg: 'rgba(216, 179, 118, 0.12)' },
-    vigilia: { fg: '#9DB391', bg: 'rgba(157, 179, 145, 0.12)' },
+    eles: { fg: '#8EB5CA', bg: 'rgba(142, 181, 202, 0.12)' },
+    elas: { fg: '#D6A49E', bg: 'rgba(214, 164, 158, 0.12)' },
+    casal: { fg: '#DFB977', bg: 'rgba(223, 185, 119, 0.13)' },
+    vigilia: { fg: '#A0B894', bg: 'rgba(160, 184, 148, 0.12)' },
   },
-  liveRed: '#E06C62',
-  liveRedBg: 'rgba(224, 108, 98, 0.14)',
+  liveRed: '#E76F65',
+  liveRedBg: 'rgba(231, 111, 101, 0.15)',
 };
 
 export const FONTS = {
@@ -91,9 +89,10 @@ export const FONTS = {
 };
 
 export const RADII = {
-  xl: 18,
-  lg: 14,
-  md: 10,
+  xxl: 28,
+  xl: 22,
+  lg: 16,
+  md: 12,
   pill: 999,
 };
 
@@ -103,4 +102,12 @@ export const SPACING = {
   md: 18,
   lg: 24,
   xl: 32,
+};
+
+export const SOFT_SHADOW = {
+  shadowColor: '#1E160F',
+  shadowOffset: { width: 0, height: 10 },
+  shadowOpacity: 0.055,
+  shadowRadius: 24,
+  elevation: 3,
 };

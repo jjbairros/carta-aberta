@@ -15,10 +15,19 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../theme/ThemeContext';
-import { FONTS, RADII } from '../theme/tokens';
+import { FONTS, RADII, SOFT_SHADOW } from '../theme/tokens';
 import { useApp } from '../context/AppContext';
 import { BrandLogo } from '../components/BrandLogo';
-import { FloatingLightParticles, SacredHalo } from '../components/SacredAtmosphere';
+import {
+  AnimatedSegmentedControl,
+  CelestialLightRays,
+  FadeInView,
+  FloatingLightParticles,
+  FloatView,
+  SacredHalo,
+  ShimmerSweep,
+  SpringPressable,
+} from '../components/SacredAtmosphere';
 import {
   apiForgotPassword,
   apiLogin,
@@ -218,62 +227,46 @@ export const LoginScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Cabeçalho Sagrado com Brilho Dourado e Partículas de Luz */}
-          <LinearGradient
-            colors={['#131720', '#231D16', '#332416']}
-            style={styles.brandHero}
-          >
-            <SacredHalo size={190} color="#E5C07B" style={{ top: -50 }} />
-            <FloatingLightParticles color="#F2D79B" />
-            <BrandLogo size={68} variant="dark" />
-            <Text style={styles.brandTitle}>CARTA ABERTA</Text>
-            <Text style={styles.scriptSub}>Deus nosso centro ♥</Text>
-            <Text style={styles.heroVerse}>“O cordão de três dobras não se rebenta.” · Ec 4:12</Text>
-          </LinearGradient>
+          {/* Cabeçalho Sagrado com Brilho Dourado, Raios Celestiais e Partículas */}
+          <FadeInView delay={0}>
+            <LinearGradient
+              colors={['#121720', '#231C15', '#342516']}
+              style={styles.brandHero}
+            >
+              <CelestialLightRays
+                size={270}
+                color="#EED194"
+                opacity={0.14}
+                style={{ top: -85, alignSelf: 'center' }}
+              />
+              <SacredHalo size={190} color="#E5C07B" style={{ top: -50 }} />
+              <FloatingLightParticles color="#F4DAA4" />
+              <FloatView distance={4} duration={3200}>
+                <BrandLogo size={66} variant="dark" />
+              </FloatView>
+              <Text style={styles.brandTitle}>CARTA ABERTA</Text>
+              <Text style={styles.scriptSub}>Deus nosso centro ♥</Text>
+              <Text style={styles.heroVerse}>“O cordão de três dobras não se rebenta.” · Ec 4:12</Text>
+            </LinearGradient>
+          </FadeInView>
 
-          {/* Abas Entrar | Criar login (quando não está em Esqueci/Reset) */}
+          {/* Seletor deslizante suave Entrar | Criar login */}
           {(mode === 'login' || mode === 'signup') && (
-            <View style={[styles.tabsRow, { borderBottomColor: colors.borderSubtle }]}>
-              <Pressable
-                onPress={() => switchMode('login')}
-                style={[
-                  styles.tabBtn,
-                  mode === 'login' && {
-                    borderBottomColor: colors.brandPrimary,
-                    borderBottomWidth: 2,
-                  },
+            <FadeInView delay={70}>
+              <AnimatedSegmentedControl
+                options={[
+                  { key: 'login', label: 'Entrar' },
+                  { key: 'signup', label: 'Criar login' },
                 ]}
-              >
-                <Text
-                  style={[
-                    styles.tabText,
-                    { color: mode === 'login' ? colors.textPrimary : colors.textMuted },
-                  ]}
-                >
-                  Entrar
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={() => switchMode('signup')}
-                style={[
-                  styles.tabBtn,
-                  mode === 'signup' && {
-                    borderBottomColor: colors.brandPrimary,
-                    borderBottomWidth: 2,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.tabText,
-                    { color: mode === 'signup' ? colors.textPrimary : colors.textMuted },
-                  ]}
-                >
-                  Criar login
-                </Text>
-              </Pressable>
-            </View>
+                value={mode}
+                onChange={next => switchMode(next)}
+                bgColor={colors.bgWarm}
+                thumbColor={colors.bgSurface}
+                activeTextColor={colors.brandPrimary}
+                inactiveTextColor={colors.textSecondary}
+                style={{ marginBottom: 18 }}
+              />
+            </FadeInView>
           )}
 
           {/* Mensagens de erro ou sucesso */}
@@ -353,17 +346,19 @@ export const LoginScreen: React.FC = () => {
                 </Text>
               </Pressable>
 
-              <Pressable
+              <SpringPressable
+                scaleTo={0.97}
                 onPress={handleLogin}
                 disabled={loading}
-                style={[styles.primaryBtn, { backgroundColor: colors.textPrimary }]}
+                style={[styles.primaryBtn, { backgroundColor: colors.textPrimary, overflow: 'hidden' }]}
               >
+                <ShimmerSweep delay={2000} duration={1900} tint="rgba(236,203,142,0.34)" />
                 {loading ? (
                   <ActivityIndicator color={colors.bgCanvas} />
                 ) : (
                   <Text style={[styles.primaryBtnText, { color: colors.bgCanvas }]}>Entrar ✨</Text>
                 )}
-              </Pressable>
+              </SpringPressable>
             </View>
           )}
 
@@ -441,11 +436,13 @@ export const LoginScreen: React.FC = () => {
                 ]}
               />
 
-              <Pressable
+              <SpringPressable
+                scaleTo={0.97}
                 onPress={handleRegister}
                 disabled={loading}
-                style={[styles.primaryBtn, { backgroundColor: colors.textPrimary }]}
+                style={[styles.primaryBtn, { backgroundColor: colors.textPrimary, overflow: 'hidden' }]}
               >
+                <ShimmerSweep delay={2000} duration={1900} tint="rgba(236,203,142,0.34)" />
                 {loading ? (
                   <ActivityIndicator color={colors.bgCanvas} />
                 ) : (
@@ -453,7 +450,7 @@ export const LoginScreen: React.FC = () => {
                     Criar minha conta ✨
                   </Text>
                 )}
-              </Pressable>
+              </SpringPressable>
             </View>
           )}
 
@@ -679,13 +676,16 @@ const styles = StyleSheet.create({
   },
   brandHero: {
     alignItems: 'center',
-    borderRadius: 24,
-    paddingVertical: 26,
+    borderRadius: RADII.xxl,
+    paddingVertical: 28,
     paddingHorizontal: 20,
     marginBottom: 22,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(229, 192, 123, 0.35)',
+    shadowColor: '#22180E',
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.22,
+    shadowRadius: 28,
+    elevation: 7,
   },
   brandTitle: {
     fontFamily: FONTS.display,
@@ -762,9 +762,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 11,
+    paddingVertical: 12,
     borderRadius: RADII.pill,
-    borderWidth: 1,
+    ...SOFT_SHADOW,
   },
   socialText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
   guestBtn: { marginTop: 18, alignItems: 'center', paddingVertical: 6 },

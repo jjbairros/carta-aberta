@@ -3,8 +3,7 @@ import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View } fr
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
-import { createBottomTabNavigator, BottomTabBar } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useFonts } from 'expo-font';
 import {
   CormorantGaramond_600SemiBold,
@@ -29,7 +28,7 @@ import { PalavraScreen } from './src/screens/PalavraScreen';
 import { AltarScreen } from './src/screens/AltarScreen';
 import { CastScreen } from './src/screens/CastScreen';
 import { MinhaCartaScreen } from './src/screens/MinhaCartaScreen';
-import { MiniPlayer } from './src/components/MiniPlayer';
+import { FloatingTabBar } from './src/components/FloatingTabBar';
 import { DevotionalModal } from './src/components/DevotionalModal';
 import { PlayerModal } from './src/components/PlayerModal';
 import { SosPrayerModal } from './src/components/SosPrayerModal';
@@ -79,40 +78,11 @@ const MainAppShell: React.FC = () => {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <NavigationContainer theme={navTheme}>
         <Tab.Navigator
-          tabBar={props => (
-            <View style={{ backgroundColor: colors.bgSurface }}>
-              <MiniPlayer />
-              <BottomTabBar {...props} />
-            </View>
-          )}
-          screenOptions={({ route }) => ({
+          tabBar={props => <FloatingTabBar {...props} />}
+          screenOptions={{
             headerShown: false,
-            tabBarActiveTintColor: colors.brandPrimary,
-            tabBarInactiveTintColor: colors.textMuted,
-            tabBarLabelStyle: {
-              fontFamily: FONTS.uiMedium,
-              fontSize: 10.5,
-              marginBottom: 4,
-            },
-            tabBarStyle: {
-              backgroundColor: colors.bgSurface,
-              borderTopColor: colors.borderSubtle,
-              borderTopWidth: 1,
-              height: 60,
-              paddingTop: 6,
-              elevation: 0,
-              shadowOpacity: 0,
-            },
-            tabBarIcon: ({ color, focused }) => {
-              let iconName: keyof typeof Ionicons.glyphMap = 'home-outline';
-              if (route.name === 'Início') iconName = focused ? 'home' : 'home-outline';
-              if (route.name === 'Palavra') iconName = focused ? 'book' : 'book-outline';
-              if (route.name === 'Altar') iconName = focused ? 'flame' : 'flame-outline';
-              if (route.name === 'Cast') iconName = focused ? 'mic' : 'mic-outline';
-              if (route.name === 'Carta') iconName = focused ? 'mail-open' : 'mail-open-outline';
-              return <Ionicons name={iconName} size={21} color={color} />;
-            },
-          })}
+            animation: 'fade',
+          }}
         >
           <Tab.Screen name="Início" component={HomeScreen} />
           <Tab.Screen name="Palavra" component={PalavraScreen} />
