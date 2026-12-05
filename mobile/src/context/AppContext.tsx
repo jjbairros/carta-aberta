@@ -63,6 +63,22 @@ export interface VerseCardPayload {
   subtitle?: string;
 }
 
+export interface DailyPillarsState {
+  date: string;
+  word: boolean;
+  fast: boolean;
+  prayer: boolean;
+  streak: number;
+}
+
+export interface ActiveFastState {
+  id: string;
+  typeLabel: string;
+  purpose: string;
+  startedAt: number;
+  targetHours: number;
+}
+
 interface AppContextValue {
   persona: PersonaKey;
   showSplash: boolean;
@@ -102,6 +118,9 @@ interface AppContextValue {
   planCheckins: Record<string, number[]>;
   fastingLogs: FastingLogItem[];
   highlightedVerses: HighlightedVerseItem[];
+  // Os 3 Pilares da Base (Palavra · Jejum · Oração)
+  dailyPillars: DailyPillarsState;
+  activeFast: ActiveFastState | null;
   // Notifications state
   notifications: AppNotification[];
   unreadNotificationsCount: number;
@@ -154,6 +173,11 @@ interface AppContextValue {
   toggleFavoriteEpisode: (id: string) => void;
   togglePlanDay: (planId: string, day: number) => void;
   addFastingLog: (purpose: string, period: string) => void;
+  toggleDailyPillar: (pillar: 'word' | 'fast' | 'prayer') => void;
+  markDailyPillar: (pillar: 'word' | 'fast' | 'prayer') => void;
+  startActiveFast: (typeLabel: string, purpose: string, targetHours: number) => void;
+  finishActiveFast: () => void;
+  cancelActiveFast: () => void;
   toggleHighlightVerse: (ref: string, text: string) => boolean;
   openVerseCard: (payload: VerseCardPayload) => void;
   closeVerseCard: () => void;
@@ -192,6 +216,12 @@ const STORAGE_NOTES = '@carta_aberta:notes';
 const STORAGE_NOTIF_PREFS = '@carta_aberta:notif_prefs';
 const STORAGE_PROGRESS = '@carta_aberta:progress';
 const STORAGE_CLIENT_ID = '@carta_aberta:client_id';
+const STORAGE_PILLARS = '@carta_aberta:daily_pillars';
+const STORAGE_ACTIVE_FAST = '@carta_aberta:active_fast';
+
+function getTodayKey(): string {
+  return new Date().toISOString().slice(0, 10);
+}
 
 const INITIAL_GOALS: CoupleGoalItem[] = [
   {
@@ -270,6 +300,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [fastingLogs, setFastingLogs] = useState<FastingLogItem[]>([]);
   const [highlightedVerses, setHighlightedVerses] = useState<HighlightedVerseItem[]>([]);
+  const [dailyPillars, setDailyPillars] = useState<DailyPillarsState>({
+    date: getTodayKey(),
+    word: false,
+    fast: false,
+    prayer: false,
+    streak: 1,
+  });
+  const [activeFast, setActiveFast] = useState<ActiveFastState | null>(null);
 
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
   const [notificationPrefs, setNotificationPrefs] = useState<NotificationPrefs>({
@@ -491,6 +529,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         const savedPrefs = await AsyncStorage.getItem(STORAGE_NOTIF_PREFS);
         if (savedPrefs) setNotificationPrefs(JSON.parse(savedPrefs));
+
+        const savedPillarsRaw = await AsyncStorage.getItem(STORAGE_PILLARS);
+        if (savedPillarsRaw) {
+          const parsed: DailyPillarsState = JSON.parse(savedPillarsRaw);
+          const today = getTodayKey();
+          if (parsed.date === today) {
+            setDailyPillars(parsed);
+          } else {
+            const hadAnyYesterday = parsed.word || parsed.fast || parsed.prayer;
+            setDailyPillars({
+              date: today,
+              word: false,
+              fast: false,
+              prayer: false,
+              streak: hadAnyYesterday ? (parsed.streak || 1) + 1 : 1,
+            });
+          }
+        }
+
+        const savedFastRaw = await AsyncStorage.getItem(STORAGE_ACTIVE_FAST);
+        if (savedFastRaw) {
+          setActiveFast(JSON.parse(savedFastRaw));
+        }
       } catch {
         // Segue com estado inicial
       }
@@ -655,6 +716,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const markCoupleDevotionalDone = () => {
+    markDailyPillar('word');
     if (authToken) {
       apiMarkCoupleDevotionalDone(authToken)
         .then(({ couple }) => {
@@ -742,12 +804,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : item
       )
     );
+    markDailyPillar('prayer');
     apiTogglePrayerCount(id, userId || clientId, authToken).catch(() => {});
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
   };
 
   const addPrayerRequest = (text: string, isAnonymous: boolean) => {
     if (!text.trim()) return;
+    markDailyPillar('prayer');
     const author = isAnonymous ? 'Anônimo' : userName || 'Irmão(ã)';
     const optimistic: PrayerRequest = {
       id: `pr-local-${Date.now()}`,
@@ -895,6 +959,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       : [...currentDays, day].sort((a, b) => a - b);
     const nextCheckins = { ...planCheckins, [planId]: nextDays };
     setPlanCheckins(nextCheckins);
+    markDailyPillar('word');
     persistProgress({
       watchedEpisodeIds,
       favoriteEpisodeIds,
@@ -915,6 +980,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     const nextLogs = [item, ...fastingLogs];
     setFastingLogs(nextLogs);
+    markDailyPillar('fast');
     persistProgress({
       watchedEpisodeIds,
       favoriteEpisodeIds,
@@ -928,6 +994,58 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       `Consagrei um propósito de jejum (${item.period}): ${item.purpose}`
     );
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+
+  const updatePillars = (updater: (prev: DailyPillarsState) => DailyPillarsState) => {
+    setDailyPillars(prev => {
+      const today = getTodayKey();
+      const base =
+        prev.date === today
+          ? prev
+          : { date: today, word: false, fast: false, prayer: false, streak: prev.streak || 1 };
+      const next = updater(base);
+      AsyncStorage.setItem(STORAGE_PILLARS, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  };
+
+  const toggleDailyPillar = (pillar: 'word' | 'fast' | 'prayer') => {
+    updatePillars(prev => ({ ...prev, [pillar]: !prev[pillar] }));
+    Haptics.selectionAsync().catch(() => {});
+  };
+
+  const markDailyPillar = (pillar: 'word' | 'fast' | 'prayer') => {
+    updatePillars(prev => (prev[pillar] ? prev : { ...prev, [pillar]: true }));
+  };
+
+  const startActiveFast = (typeLabel: string, purpose: string, targetHours: number) => {
+    const next: ActiveFastState = {
+      id: `af-${Date.now()}`,
+      typeLabel,
+      purpose: purpose.trim() || 'Busca de direção e paz para minha casa',
+      startedAt: Date.now(),
+      targetHours: Math.max(1, targetHours),
+    };
+    setActiveFast(next);
+    AsyncStorage.setItem(STORAGE_ACTIVE_FAST, JSON.stringify(next)).catch(() => {});
+    markDailyPillar('fast');
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+
+  const finishActiveFast = () => {
+    if (!activeFast) return;
+    const elapsedHours = Math.max(
+      1,
+      Math.round((Date.now() - activeFast.startedAt) / (1000 * 60 * 60))
+    );
+    addFastingLog(activeFast.purpose, `${activeFast.typeLabel} (${elapsedHours}h)`);
+    setActiveFast(null);
+    AsyncStorage.removeItem(STORAGE_ACTIVE_FAST).catch(() => {});
+  };
+
+  const cancelActiveFast = () => {
+    setActiveFast(null);
+    AsyncStorage.removeItem(STORAGE_ACTIVE_FAST).catch(() => {});
   };
 
   const toggleHighlightVerse = (ref: string, text: string): boolean => {
@@ -1099,6 +1217,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         planCheckins,
         fastingLogs,
         highlightedVerses,
+        dailyPillars,
+        activeFast,
         notifications,
         unreadNotificationsCount,
         notificationPrefs,
@@ -1144,6 +1264,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleFavoriteEpisode,
         togglePlanDay,
         addFastingLog,
+        toggleDailyPillar,
+        markDailyPillar,
+        startActiveFast,
+        finishActiveFast,
+        cancelActiveFast,
         toggleHighlightVerse,
         openVerseCard,
         closeVerseCard,

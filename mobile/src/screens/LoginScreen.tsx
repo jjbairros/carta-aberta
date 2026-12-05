@@ -20,12 +20,14 @@ import { useApp } from '../context/AppContext';
 import { BrandLogo } from '../components/BrandLogo';
 import {
   AnimatedSegmentedControl,
+  CelestialButton,
   CelestialLightRays,
   FadeInView,
   FloatingLightParticles,
   FloatView,
+  HeavenlySkyBackdrop,
+  LuminousBorderCard,
   SacredHalo,
-  ShimmerSweep,
   SpringPressable,
 } from '../components/SacredAtmosphere';
 import {
@@ -39,7 +41,7 @@ import {
 type AuthViewMode = 'login' | 'signup' | 'forgot' | 'reset';
 
 export const LoginScreen: React.FC = () => {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const {
     pendingResetToken,
     authNotice,
@@ -218,6 +220,7 @@ export const LoginScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgCanvas }]}>
+      <HeavenlySkyBackdrop isDark={isDark} />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -227,27 +230,47 @@ export const LoginScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Cabeçalho Sagrado com Brilho Dourado, Raios Celestiais e Partículas */}
+          {/* Cabeçalho Branco Celestial com Borda Luminosa Animada */}
           <FadeInView delay={0}>
-            <LinearGradient
-              colors={['#121720', '#231C15', '#342516']}
-              style={styles.brandHero}
+            <LuminousBorderCard
+              isDark={isDark}
+              borderRadius={RADII.xxl}
+              borderWidth={1.8}
+              speedMs={7200}
+              style={{ marginBottom: 22 }}
             >
-              <CelestialLightRays
-                size={270}
-                color="#EED194"
-                opacity={0.14}
-                style={{ top: -85, alignSelf: 'center' }}
-              />
-              <SacredHalo size={190} color="#E5C07B" style={{ top: -50 }} />
-              <FloatingLightParticles color="#F4DAA4" />
-              <FloatView distance={4} duration={3200}>
-                <BrandLogo size={66} variant="dark" />
-              </FloatView>
-              <Text style={styles.brandTitle}>CARTA ABERTA</Text>
-              <Text style={styles.scriptSub}>Deus nosso centro ♥</Text>
-              <Text style={styles.heroVerse}>“O cordão de três dobras não se rebenta.” · Ec 4:12</Text>
-            </LinearGradient>
+              <LinearGradient
+                colors={
+                  isDark
+                    ? ['#131926', '#1B2334', '#242019']
+                    : ['#FFFFFF', '#FFFCF4', '#F2F7FF']
+                }
+                style={styles.brandHero}
+              >
+                <CelestialLightRays
+                  size={270}
+                  color={isDark ? '#F2D69A' : '#E6C27A'}
+                  opacity={isDark ? 0.16 : 0.25}
+                  style={{ top: -85, alignSelf: 'center' }}
+                />
+                <SacredHalo
+                  size={190}
+                  color={isDark ? '#E5C27D' : '#FFF1C9'}
+                  style={{ top: -50 }}
+                />
+                <FloatingLightParticles color={isDark ? '#F6DFAC' : '#DFB868'} />
+                <FloatView distance={4} duration={3200}>
+                  <BrandLogo size={66} variant={isDark ? 'dark' : 'light'} />
+                </FloatView>
+                <Text style={[styles.brandTitle, { color: colors.textPrimary }]}>CARTA ABERTA</Text>
+                <Text style={[styles.scriptSub, { color: colors.brandPrimary }]}>
+                  Deus nosso centro ♥
+                </Text>
+                <Text style={[styles.heroVerse, { color: colors.textSecondary }]}>
+                  Palavra · Jejum · Oração · Ec 4:12
+                </Text>
+              </LinearGradient>
+            </LuminousBorderCard>
           </FadeInView>
 
           {/* Seletor deslizante suave Entrar | Criar login */}
@@ -346,19 +369,19 @@ export const LoginScreen: React.FC = () => {
                 </Text>
               </Pressable>
 
-              <SpringPressable
-                scaleTo={0.97}
-                onPress={handleLogin}
-                disabled={loading}
-                style={[styles.primaryBtn, { backgroundColor: colors.textPrimary, overflow: 'hidden' }]}
-              >
-                <ShimmerSweep delay={2000} duration={1900} tint="rgba(236,203,142,0.34)" />
-                {loading ? (
-                  <ActivityIndicator color={colors.bgCanvas} />
-                ) : (
-                  <Text style={[styles.primaryBtnText, { color: colors.bgCanvas }]}>Entrar ✨</Text>
-                )}
-              </SpringPressable>
+              {loading ? (
+                <View style={{ paddingVertical: 14, alignItems: 'center' }}>
+                  <ActivityIndicator color={colors.brandPrimary} />
+                </View>
+              ) : (
+                <CelestialButton
+                  label="Entrar na Palavra ✨"
+                  variant="radiant"
+                  isDark={isDark}
+                  onPress={handleLogin}
+                  style={{ marginTop: 6 }}
+                />
+              )}
             </View>
           )}
 
@@ -436,21 +459,19 @@ export const LoginScreen: React.FC = () => {
                 ]}
               />
 
-              <SpringPressable
-                scaleTo={0.97}
-                onPress={handleRegister}
-                disabled={loading}
-                style={[styles.primaryBtn, { backgroundColor: colors.textPrimary, overflow: 'hidden' }]}
-              >
-                <ShimmerSweep delay={2000} duration={1900} tint="rgba(236,203,142,0.34)" />
-                {loading ? (
-                  <ActivityIndicator color={colors.bgCanvas} />
-                ) : (
-                  <Text style={[styles.primaryBtnText, { color: colors.bgCanvas }]}>
-                    Criar minha conta ✨
-                  </Text>
-                )}
-              </SpringPressable>
+              {loading ? (
+                <View style={{ paddingVertical: 14, alignItems: 'center' }}>
+                  <ActivityIndicator color={colors.brandPrimary} />
+                </View>
+              ) : (
+                <CelestialButton
+                  label="Criar minha conta ✨"
+                  variant="radiant"
+                  isDark={isDark}
+                  onPress={handleRegister}
+                  style={{ marginTop: 6 }}
+                />
+              )}
             </View>
           )}
 
@@ -676,16 +697,9 @@ const styles = StyleSheet.create({
   },
   brandHero: {
     alignItems: 'center',
-    borderRadius: RADII.xxl,
     paddingVertical: 28,
     paddingHorizontal: 20,
-    marginBottom: 22,
     overflow: 'hidden',
-    shadowColor: '#22180E',
-    shadowOffset: { width: 0, height: 16 },
-    shadowOpacity: 0.22,
-    shadowRadius: 28,
-    elevation: 7,
   },
   brandTitle: {
     fontFamily: FONTS.display,

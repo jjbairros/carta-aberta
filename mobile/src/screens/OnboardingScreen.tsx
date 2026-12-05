@@ -7,11 +7,12 @@ import { FONTS, RADII, SOFT_SHADOW } from '../theme/tokens';
 import { useApp } from '../context/AppContext';
 import { BrandLogo } from '../components/BrandLogo';
 import {
+  CelestialButton,
   CelestialLightRays,
   FadeInView,
   FloatView,
+  HeavenlySkyBackdrop,
   SacredDivider,
-  ShimmerSweep,
   SpringPressable,
 } from '../components/SacredAtmosphere';
 import { PersonaKey } from '../data/ministryContent';
@@ -43,11 +44,12 @@ const OPTIONS: {
 ];
 
 export const OnboardingScreen: React.FC = () => {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { persona, coupleCode, setPersona, completeOnboarding } = useApp();
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgCanvas }]}>
+      <HeavenlySkyBackdrop isDark={isDark} />
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <FadeInView delay={0}>
           <View style={styles.hero}>
@@ -127,17 +129,12 @@ export const OnboardingScreen: React.FC = () => {
         </View>
 
         <FadeInView delay={360}>
-          <SpringPressable scaleTo={0.97} onPress={completeOnboarding}>
-            <LinearGradient
-              colors={['#25201B', '#14110E']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.cta}
-            >
-              <ShimmerSweep delay={1800} duration={2000} tint="rgba(236, 203, 142, 0.34)" />
-              <Text style={styles.ctaText}>Entrar na Palavra ✨</Text>
-            </LinearGradient>
-          </SpringPressable>
+          <CelestialButton
+            label="Entrar na Palavra ✨"
+            variant="radiant"
+            isDark={isDark}
+            onPress={completeOnboarding}
+          />
           <Text style={[styles.scriptFoot, { color: colors.brandPrimary }]}>
             Deus nosso centro ♥
           </Text>

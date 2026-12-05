@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { FONTS, RADII } from '../theme/tokens';
 import { MiniPlayer } from './MiniPlayer';
+import { LuminousBorderCard } from './SacredAtmosphere';
 
 const ICONS: Record<string, { active: keyof typeof Ionicons.glyphMap; inactive: keyof typeof Ionicons.glyphMap }> = {
   Início: { active: 'home', inactive: 'home-outline' },
@@ -99,55 +100,54 @@ export const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, navigation 
   return (
     <View style={[styles.outerWrap, { backgroundColor: colors.bgCanvas }]}>
       <MiniPlayer />
-      <View
-        onLayout={handleLayout}
-        style={[
-          styles.floatingPill,
-          {
-            backgroundColor: isDark ? 'rgba(20, 25, 34, 0.96)' : 'rgba(255, 255, 255, 0.96)',
-            borderColor: isDark ? 'rgba(223, 185, 119, 0.16)' : 'rgba(30, 22, 15, 0.06)',
-          },
-        ]}
+      <LuminousBorderCard
+        isDark={isDark}
+        borderRadius={RADII.xxl}
+        borderWidth={1.3}
+        speedMs={9000}
+        innerBackground={isDark ? 'rgba(19, 25, 38, 0.96)' : 'rgba(255, 255, 255, 0.97)'}
       >
-        {itemWidth > 0 && (
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.activeIndicator,
-              {
-                width: itemWidth,
-                backgroundColor: colors.brandPrimarySoft,
-                transform: [{ translateX }],
-              },
-            ]}
-          />
-        )}
-
-        {state.routes.map((route, index) => {
-          const isFocused = state.index === index;
-          const onPress = () => {
-            const event = navigation.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            });
-            if (!isFocused && !event.defaultPrevented) {
-              navigation.navigate(route.name);
-            }
-          };
-
-          return (
-            <TabButton
-              key={route.key}
-              label={route.name}
-              focused={isFocused}
-              onPress={onPress}
-              activeColor={colors.brandPrimary}
-              inactiveColor={colors.textMuted}
+        <View onLayout={handleLayout} style={styles.floatingPill}>
+          {itemWidth > 0 && (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.activeIndicator,
+                {
+                  width: itemWidth,
+                  backgroundColor: colors.brandPrimarySoft,
+                  transform: [{ translateX }],
+                },
+              ]}
             />
-          );
-        })}
-      </View>
+          )}
+
+          {state.routes.map((route, index) => {
+            const isFocused = state.index === index;
+            const onPress = () => {
+              const event = navigation.emit({
+                type: 'tabPress',
+                target: route.key,
+                canPreventDefault: true,
+              });
+              if (!isFocused && !event.defaultPrevented) {
+                navigation.navigate(route.name);
+              }
+            };
+
+            return (
+              <TabButton
+                key={route.key}
+                label={route.name}
+                focused={isFocused}
+                onPress={onPress}
+                activeColor={colors.brandPrimary}
+                inactiveColor={colors.textMuted}
+              />
+            );
+          })}
+        </View>
+      </LuminousBorderCard>
     </View>
   );
 };
@@ -162,14 +162,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 6,
-    borderRadius: RADII.xxl,
-    borderWidth: 1,
     position: 'relative',
-    shadowColor: '#1A140F',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.1,
-    shadowRadius: 24,
-    elevation: 8,
   },
   activeIndicator: {
     position: 'absolute',

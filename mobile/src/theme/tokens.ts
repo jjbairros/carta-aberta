@@ -1,7 +1,7 @@
 // ============================================================================
-// CARTA ABERTA — DESIGN SYSTEM "LUZ & SILÊNCIO" (Clean, Arejado e Luminoso)
-// - Dia: Marfim Puro, Folha Branca, Sombras de Seda e Ouro Antigo
-// - Noite: Noite Estrelada Quarta Vigília e Luz de Vela Dourada
+// CARTA ABERTA — DESIGN SYSTEM "LUZ DOS CÉUS" (Branco Celestial, Brilho e Paz)
+// - Dia: Branco Puro, Nuvem Perolada, Brilho Celestial e Ouro Champanhe
+// - Noite: Céu Estrelado da Quarta Vigília e Luz Dourada
 // ============================================================================
 
 export type ThemeMode = 'light' | 'dark';
@@ -20,6 +20,7 @@ export interface ColorPalette {
   brandPrimarySoft: string;
   brandGold: string;
   brandGoldSoft: string;
+  skyTint: string;
   onBrandPrimary: string;
   bibleHighlight: string;
   tracks: Record<TrackKey, { fg: string; bg: string }>;
@@ -28,53 +29,55 @@ export interface ColorPalette {
 }
 
 export const LIGHT_PALETTE: ColorPalette = {
-  bgCanvas: '#FCFBF8',          // Marfim quase branco — super limpo e sereno
-  bgSurface: '#FFFFFF',         // Cartão branco puro com sombra etérea
-  bgWarm: '#F5F1EA',            // Linho delicado para chips e inputs
-  borderSubtle: '#EFEAE1',      // Hairline quase invisível
-  borderStrong: '#E2D8C8',
-  textPrimary: '#1A1613',       // Tinta profunda e nítida
-  textSecondary: '#6A5F55',     // Sépia leve
-  textMuted: '#9B9086',         // Cinza suave
-  brandPrimary: '#9A6F34',      // Ouro Antigo nobre
-  brandPrimarySoft: 'rgba(154, 111, 52, 0.09)',
-  brandGold: '#C89E59',
-  brandGoldSoft: 'rgba(200, 158, 89, 0.15)',
+  bgCanvas: '#FAFBFD',          // Branco celestial quase etéreo
+  bgSurface: '#FFFFFF',         // Branco puro luminoso
+  bgWarm: '#F3F5F9',            // Pérola suave para pills e campos
+  borderSubtle: '#EAEEF5',      // Linha de luz delicada
+  borderStrong: '#DCE2EC',
+  textPrimary: '#191D26',       // Grafite sereno de alta nitidez
+  textSecondary: '#5F6675',     // Cinza celeste calmo
+  textMuted: '#8F96A6',         // Cinza nuvem
+  brandPrimary: '#A57B35',      // Ouro Champanhe Celestial
+  brandPrimarySoft: 'rgba(165, 123, 53, 0.09)',
+  brandGold: '#D8B268',
+  brandGoldSoft: 'rgba(216, 178, 104, 0.16)',
+  skyTint: 'rgba(196, 220, 255, 0.34)',
   onBrandPrimary: '#FFFFFF',
-  bibleHighlight: 'rgba(244, 214, 118, 0.38)',
+  bibleHighlight: 'rgba(248, 224, 134, 0.45)',
   tracks: {
-    eles: { fg: '#354E5C', bg: '#EFF3F6' },
-    elas: { fg: '#8F5A54', bg: '#F8F0EF' },
-    casal: { fg: '#926932', bg: '#F7F1E7' },
-    vigilia: { fg: '#4D5E46', bg: '#F0F4EE' },
+    eles: { fg: '#33526A', bg: '#EDF3F8' },
+    elas: { fg: '#925B58', bg: '#FAF0EF' },
+    casal: { fg: '#9B7131', bg: '#FBF5E9' },
+    vigilia: { fg: '#496350', bg: '#EEF5F0' },
   },
-  liveRed: '#C43D32',
-  liveRedBg: '#FDF0EF',
+  liveRed: '#C83E34',
+  liveRedBg: '#FEF1F0',
 };
 
 export const DARK_PALETTE: ColorPalette = {
-  bgCanvas: '#0C0F14',          // Noite serena Quarta Vigília
-  bgSurface: '#141922',         // Cartão aveludado
-  bgWarm: '#1C222E',            // Superfície de apoio
-  borderSubtle: '#222936',      // Hairline sutil
-  borderStrong: '#30394A',
-  textPrimary: '#F7F3EC',       // Pergaminho iluminado
-  textSecondary: '#A8A096',
-  textMuted: '#736E68',
-  brandPrimary: '#DFB977',      // Luz Dourada
-  brandPrimarySoft: 'rgba(223, 185, 119, 0.13)',
-  brandGold: '#ECCB8E',
-  brandGoldSoft: 'rgba(236, 203, 142, 0.16)',
+  bgCanvas: '#0B0F17',          // Céu estrelado profundo
+  bgSurface: '#131926',         // Cartão noturno suave
+  bgWarm: '#1B2333',            // Superfície de apoio
+  borderSubtle: '#222C40',
+  borderStrong: '#303E59',
+  textPrimary: '#F8F9FC',       // Branco estelar
+  textSecondary: '#A8B1C2',
+  textMuted: '#727C91',
+  brandPrimary: '#E5C27D',      // Ouro Estelar
+  brandPrimarySoft: 'rgba(229, 194, 125, 0.13)',
+  brandGold: '#F2D69A',
+  brandGoldSoft: 'rgba(242, 214, 154, 0.16)',
+  skyTint: 'rgba(140, 182, 245, 0.14)',
   onBrandPrimary: '#12100C',
-  bibleHighlight: 'rgba(223, 185, 119, 0.24)',
+  bibleHighlight: 'rgba(229, 194, 125, 0.26)',
   tracks: {
-    eles: { fg: '#8EB5CA', bg: 'rgba(142, 181, 202, 0.12)' },
-    elas: { fg: '#D6A49E', bg: 'rgba(214, 164, 158, 0.12)' },
-    casal: { fg: '#DFB977', bg: 'rgba(223, 185, 119, 0.13)' },
-    vigilia: { fg: '#A0B894', bg: 'rgba(160, 184, 148, 0.12)' },
+    eles: { fg: '#92BCDA', bg: 'rgba(146, 188, 218, 0.13)' },
+    elas: { fg: '#DFABA5', bg: 'rgba(223, 171, 165, 0.13)' },
+    casal: { fg: '#E8C582', bg: 'rgba(232, 197, 130, 0.13)' },
+    vigilia: { fg: '#9EC2A8', bg: 'rgba(158, 194, 168, 0.13)' },
   },
-  liveRed: '#E76F65',
-  liveRedBg: 'rgba(231, 111, 101, 0.15)',
+  liveRed: '#EC7268',
+  liveRedBg: 'rgba(236, 114, 104, 0.16)',
 };
 
 export const FONTS = {
@@ -105,9 +108,17 @@ export const SPACING = {
 };
 
 export const SOFT_SHADOW = {
-  shadowColor: '#1E160F',
+  shadowColor: '#8B7B5B',
   shadowOffset: { width: 0, height: 10 },
-  shadowOpacity: 0.055,
+  shadowOpacity: 0.08,
   shadowRadius: 24,
   elevation: 3,
+};
+
+export const CELESTIAL_GLOW = {
+  shadowColor: '#D8B268',
+  shadowOffset: { width: 0, height: 10 },
+  shadowOpacity: 0.2,
+  shadowRadius: 26,
+  elevation: 6,
 };

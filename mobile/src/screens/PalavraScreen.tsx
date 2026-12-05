@@ -13,6 +13,8 @@ import { useTheme } from '../theme/ThemeContext';
 import { FONTS, RADII, SOFT_SHADOW } from '../theme/tokens';
 import { useApp } from '../context/AppContext';
 import {
+  BIBLE_READING_PLANS,
+  BibleReadingPlan,
   GUIDED_PLANS,
   GuidedPlan,
   TRILHAS,
@@ -21,7 +23,10 @@ import {
 import {
   AnimatedProgressBar,
   AnimatedSegmentedControl,
+  CelestialButton,
   FadeInView,
+  HeavenlySkyBackdrop,
+  LuminousBorderCard,
   SpringPressable,
 } from '../components/SacredAtmosphere';
 
@@ -34,7 +39,7 @@ const FILTERS: { key: 'all' | 'eles' | 'elas' | 'casal' | 'biblia'; label: strin
 ];
 
 export const PalavraScreen: React.FC = () => {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const {
     channelEpisodes,
     planCheckins,
@@ -43,8 +48,9 @@ export const PalavraScreen: React.FC = () => {
     setSosModalOpen,
   } = useApp();
 
-  const [section, setSection] = useState<'trilhas' | 'planos'>('trilhas');
+  const [section, setSection] = useState<'biblia' | 'planos' | 'trilhas'>('biblia');
   const [filter, setFilter] = useState<'all' | 'eles' | 'elas' | 'casal' | 'biblia'>('all');
+  const [selectedBiblePlan, setSelectedBiblePlan] = useState<BibleReadingPlan | null>(null);
   const [selectedTrilha, setSelectedTrilha] = useState<TrilhaItem | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<GuidedPlan | null>(null);
 
@@ -58,20 +64,27 @@ export const PalavraScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgCanvas }]}>
+      <HeavenlySkyBackdrop isDark={isDark} />
+
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <FadeInView delay={0}>
-          <Text style={[styles.screenTitle, { color: colors.textPrimary }]}>📖 Palavra</Text>
+          <Text style={[styles.kickerTop, { color: colors.brandPrimary }]}>
+            ✦ PILAR 1 DA BASE
+          </Text>
+          <Text style={[styles.screenTitle, { color: colors.textPrimary }]}>
+            📖 Leitura da Palavra
+          </Text>
           <Text style={[styles.screenSub, { color: colors.textSecondary }]}>
-            Estudos bíblicos e jornadas guiadas para o seu lar.
+            Capítulos bíblicos diários, planos de 14/21 dias e trilhas do canal.
           </Text>
         </FadeInView>
 
-        {/* Seletor deslizante suave */}
         <FadeInView delay={60}>
           <AnimatedSegmentedControl
             options={[
+              { key: 'biblia', label: '📖 Bíblia' },
+              { key: 'planos', label: '🗓️ 14/21d' },
               { key: 'trilhas', label: '📚 Trilhas' },
-              { key: 'planos', label: '🗓️ Planos 14/21 Dias' },
             ]}
             value={section}
             onChange={setSection}
@@ -83,39 +96,124 @@ export const PalavraScreen: React.FC = () => {
           />
         </FadeInView>
 
-        {/* Chips de filtro limpos */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRow}
-        >
-          {FILTERS.map(f => {
-            const active = filter === f.key;
-            return (
-              <SpringPressable
-                key={f.key}
-                onPress={() => setFilter(f.key)}
-                style={[
-                  styles.filterChip,
-                  {
-                    backgroundColor: active ? colors.brandPrimarySoft : colors.bgSurface,
-                  },
-                ]}
-              >
-                <Text
+        {section !== 'biblia' && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterRow}
+          >
+            {FILTERS.map(f => {
+              const active = filter === f.key;
+              return (
+                <SpringPressable
+                  key={f.key}
+                  onPress={() => setFilter(f.key)}
                   style={[
-                    styles.filterText,
-                    { color: active ? colors.brandPrimary : colors.textSecondary },
+                    styles.filterChip,
+                    { backgroundColor: active ? colors.brandPrimarySoft : colors.bgSurface },
                   ]}
                 >
-                  {f.label}
-                </Text>
-              </SpringPressable>
+                  <Text
+                    style={[
+                      styles.filterText,
+                      { color: active ? colors.brandPrimary : colors.textSecondary },
+                    ]}
+                  >
+                    {f.label}
+                  </Text>
+                </SpringPressable>
+              );
+            })}
+          </ScrollView>
+        )}
+
+        {/* VISÃO 1: PLANOS DE LEITURA BÍBLICA DIÁRIA */}
+        {section === 'biblia' &&
+          BIBLE_READING_PLANS.map((bp, idx) => {
+            const doneCount = (planCheckins[bp.id] || []).length;
+            const pct = Math.round((doneCount / bp.chapters.length) * 100);
+            return (
+              <FadeInView key={bp.id} delay={80 + idx * 65}>
+                <SpringPressable scaleTo={0.98} onPress={() => setSelectedBiblePlan(bp)}>
+                  <LuminousBorderCard
+                    isDark={isDark}
+                    borderRadius={RADII.xl}
+                    borderWidth={1.3}
+                    speedMs={9000 + idx * 1200}
+                    style={{ marginBottom: 14 }}
+                  >
+                    <View style={[styles.cardInner, { backgroundColor: colors.bgSurface }]}>
+                      <Text style={[styles.badge, { color: colors.brandPrimary }]}>
+                        {bp.badge}
+                      </Text>
+                      <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                        {bp.title}
+                      </Text>
+                      <Text numberOfLines={2} style={[styles.cardDesc, { color: colors.textSecondary }]}>
+                        {bp.subtitle}
+                      </Text>
+                      <View style={styles.footRow}>
+                        <AnimatedProgressBar
+                          progress={pct}
+                          trackColor={colors.bgWarm}
+                          fillColor={colors.brandGold}
+                          height={4}
+                        />
+                        <Text style={[styles.pctText, { color: colors.brandPrimary }]}>
+                          {doneCount}/{bp.chapters.length} cap.
+                        </Text>
+                      </View>
+                    </View>
+                  </LuminousBorderCard>
+                </SpringPressable>
+              </FadeInView>
             );
           })}
-        </ScrollView>
 
-        {/* VISÃO 1: TRILHAS TEMÁTICAS */}
+        {/* VISÃO 2: PLANOS GUIADOS 14/21 DIAS */}
+        {section === 'planos' &&
+          visiblePlans.map((plan, idx) => {
+            const completedDays = (planCheckins[plan.id] || []).length;
+            const pct = Math.round((completedDays / plan.totalDays) * 100);
+            return (
+              <FadeInView key={plan.id} delay={80 + idx * 65}>
+                <SpringPressable scaleTo={0.98} onPress={() => setSelectedPlan(plan)}>
+                  <LuminousBorderCard
+                    isDark={isDark}
+                    borderRadius={RADII.xl}
+                    borderWidth={1.3}
+                    speedMs={9500}
+                    style={{ marginBottom: 14 }}
+                  >
+                    <View style={[styles.cardInner, { backgroundColor: colors.bgSurface }]}>
+                      <Text style={[styles.badge, { color: colors.brandPrimary }]}>
+                        🗓️ {plan.badge}
+                      </Text>
+                      <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                        {plan.title}
+                      </Text>
+                      <Text numberOfLines={2} style={[styles.cardDesc, { color: colors.textSecondary }]}>
+                        {plan.subtitle}
+                      </Text>
+                      <View style={styles.footRow}>
+                        <AnimatedProgressBar
+                          progress={pct}
+                          trackColor={colors.bgWarm}
+                          fillColor={colors.brandGold}
+                          height={4}
+                        />
+                        <Text style={[styles.pctText, { color: colors.brandPrimary }]}>
+                          {completedDays}/{plan.totalDays} dias
+                        </Text>
+                      </View>
+                    </View>
+                  </LuminousBorderCard>
+                </SpringPressable>
+              </FadeInView>
+            );
+          })}
+
+        {/* VISÃO 3: TRILHAS TEMÁTICAS */}
         {section === 'trilhas' &&
           visibleTrilhas.map((t, idx) => (
             <FadeInView key={t.id} delay={80 + idx * 65}>
@@ -129,7 +227,6 @@ export const PalavraScreen: React.FC = () => {
                 <Text numberOfLines={2} style={[styles.cardDesc, { color: colors.textSecondary }]}>
                   {t.description}
                 </Text>
-
                 <View style={styles.footRow}>
                   <AnimatedProgressBar
                     progress={t.progress}
@@ -137,54 +234,14 @@ export const PalavraScreen: React.FC = () => {
                     fillColor={colors.brandGold}
                     height={4}
                   />
-                  <Text style={[styles.pctText, { color: colors.brandPrimary }]}>
-                    {t.progress}%
-                  </Text>
+                  <Text style={[styles.pctText, { color: colors.brandPrimary }]}>{t.progress}%</Text>
                 </View>
               </SpringPressable>
             </FadeInView>
           ))}
 
-        {/* VISÃO 2: PLANOS GUIADOS 14/21 DIAS */}
-        {section === 'planos' &&
-          visiblePlans.map((plan, idx) => {
-            const completedDays = (planCheckins[plan.id] || []).length;
-            const pct = Math.round((completedDays / plan.totalDays) * 100);
-            return (
-              <FadeInView key={plan.id} delay={80 + idx * 65}>
-                <SpringPressable
-                  scaleTo={0.98}
-                  onPress={() => setSelectedPlan(plan)}
-                  style={[styles.cleanCard, { backgroundColor: colors.bgSurface }]}
-                >
-                  <Text style={[styles.badge, { color: colors.brandPrimary }]}>
-                    🗓️ {plan.badge}
-                  </Text>
-                  <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
-                    {plan.title}
-                  </Text>
-                  <Text numberOfLines={2} style={[styles.cardDesc, { color: colors.textSecondary }]}>
-                    {plan.subtitle}
-                  </Text>
-
-                  <View style={styles.footRow}>
-                    <AnimatedProgressBar
-                      progress={pct}
-                      trackColor={colors.bgWarm}
-                      fillColor={colors.brandGold}
-                      height={4}
-                    />
-                    <Text style={[styles.pctText, { color: colors.brandPrimary }]}>
-                      {completedDays}/{plan.totalDays} dias
-                    </Text>
-                  </View>
-                </SpringPressable>
-              </FadeInView>
-            );
-          })}
-
         {/* Atalho discreto Oração SOS */}
-        <FadeInView delay={260}>
+        <FadeInView delay={250}>
           <SpringPressable
             onPress={() => setSosModalOpen(true)}
             style={[styles.sosRow, { backgroundColor: colors.bgSurface }]}
@@ -201,6 +258,79 @@ export const PalavraScreen: React.FC = () => {
           </SpringPressable>
         </FadeInView>
       </ScrollView>
+
+      {/* Modal Leitura Bíblica Diária */}
+      <Modal
+        visible={!!selectedBiblePlan}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setSelectedBiblePlan(null)}
+      >
+        {selectedBiblePlan && (
+          <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgCanvas }]}>
+            <View style={[styles.modalHead, { borderBottomColor: colors.borderSubtle }]}>
+              <Pressable onPress={() => setSelectedBiblePlan(null)} style={styles.backBtn}>
+                <Ionicons name="arrow-back" size={18} color={colors.textPrimary} />
+                <Text style={[styles.backText, { color: colors.textPrimary }]}>Voltar</Text>
+              </Pressable>
+              <Text style={[styles.modalLabel, { color: colors.textMuted }]}>LEITURA BÍBLICA</Text>
+              <View style={{ width: 60 }} />
+            </View>
+            <ScrollView contentContainerStyle={styles.scroll}>
+              <Text style={[styles.badge, { color: colors.brandPrimary }]}>
+                {selectedBiblePlan.badge}
+              </Text>
+              <Text style={[styles.screenTitle, { color: colors.textPrimary, marginBottom: 6 }]}>
+                {selectedBiblePlan.title}
+              </Text>
+              <Text style={[styles.cardDesc, { color: colors.textSecondary, marginBottom: 18 }]}>
+                Marque cada capítulo ao terminar sua leitura na Bíblia — isso ilumina automaticamente seu pilar 📖 Palavra na Home!
+              </Text>
+
+              {selectedBiblePlan.chapters.map(ch => {
+                const done = (planCheckins[selectedBiblePlan.id] || []).includes(ch.day);
+                return (
+                  <SpringPressable
+                    key={ch.day}
+                    scaleTo={0.98}
+                    onPress={() => togglePlanDay(selectedBiblePlan.id, ch.day)}
+                    style={[
+                      styles.stepCard,
+                      {
+                        backgroundColor: done ? colors.brandPrimarySoft : colors.bgSurface,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.dayCheck,
+                        { backgroundColor: done ? colors.brandPrimary : colors.bgWarm },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.dayCheckText,
+                          { color: done ? colors.onBrandPrimary : colors.textSecondary },
+                        ]}
+                      >
+                        {done ? '✓' : ch.day}
+                      </Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.stepTitle, { color: colors.textPrimary }]}>
+                        {ch.ref} · ARA
+                      </Text>
+                      <Text style={[styles.stepAction, { color: colors.textSecondary }]}>
+                        {ch.focus}
+                      </Text>
+                    </View>
+                  </SpringPressable>
+                );
+              })}
+            </ScrollView>
+          </SafeAreaView>
+        )}
+      </Modal>
 
       {/* Modal Detalhe da Trilha */}
       <Modal
@@ -226,7 +356,7 @@ export const PalavraScreen: React.FC = () => {
               <Text style={[styles.screenTitle, { color: colors.textPrimary, marginBottom: 8 }]}>
                 {selectedTrilha.title}
               </Text>
-              <Text style={[styles.cardDesc, { color: colors.textSecondary, marginBottom: 22 }]}>
+              <Text style={[styles.cardDesc, { color: colors.textSecondary, marginBottom: 20 }]}>
                 {selectedTrilha.description}
               </Text>
 
@@ -296,17 +426,17 @@ export const PalavraScreen: React.FC = () => {
               </View>
 
               {selectedPlan.hasSosButton && (
-                <SpringPressable
-                  onPress={() => {
-                    setSelectedPlan(null);
-                    setSosModalOpen(true);
-                  }}
-                  style={[styles.sosInlineBtn, { backgroundColor: colors.brandGoldSoft }]}
-                >
-                  <Text style={[styles.sosInlineText, { color: colors.brandPrimary }]}>
-                    🕊️ Preciso de força agora (Abrir Oração SOS)
-                  </Text>
-                </SpringPressable>
+                <View style={{ marginBottom: 16 }}>
+                  <CelestialButton
+                    label="🕊️ Preciso de força agora (Oração SOS)"
+                    variant="pearl"
+                    isDark={isDark}
+                    onPress={() => {
+                      setSelectedPlan(null);
+                      setSosModalOpen(true);
+                    }}
+                  />
+                </View>
               )}
 
               {selectedPlan.steps.map(step => {
@@ -326,9 +456,7 @@ export const PalavraScreen: React.FC = () => {
                     <View
                       style={[
                         styles.dayCheck,
-                        {
-                          backgroundColor: done ? colors.brandPrimary : colors.bgWarm,
-                        },
+                        { backgroundColor: done ? colors.brandPrimary : colors.bgWarm },
                       ]}
                     >
                       <Text
@@ -366,6 +494,7 @@ export const PalavraScreen: React.FC = () => {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { paddingHorizontal: 22, paddingTop: 18, paddingBottom: 34 },
+  kickerTop: { fontFamily: FONTS.uiBold, fontSize: 10, letterSpacing: 1.5, marginBottom: 3 },
   screenTitle: { fontFamily: FONTS.display, fontSize: 32, lineHeight: 36, marginBottom: 4 },
   screenSub: { fontFamily: FONTS.uiRegular, fontSize: 13.5, marginBottom: 18 },
   filterRow: { gap: 8, paddingBottom: 16 },
@@ -376,6 +505,7 @@ const styles = StyleSheet.create({
     ...SOFT_SHADOW,
   },
   filterText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
+  cardInner: { padding: 20 },
   cleanCard: {
     padding: 20,
     borderRadius: RADII.xl,
@@ -420,14 +550,6 @@ const styles = StyleSheet.create({
   },
   epIdx: { fontFamily: FONTS.display, fontSize: 19, width: 24 },
   epRowText: { fontFamily: FONTS.uiMedium, fontSize: 13.5, flex: 1, lineHeight: 19 },
-  sosInlineBtn: {
-    paddingVertical: 13,
-    paddingHorizontal: 16,
-    borderRadius: RADII.lg,
-    marginBottom: 16,
-    alignItems: 'center',
-  },
-  sosInlineText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
   stepCard: {
     flexDirection: 'row',
     alignItems: 'flex-start',

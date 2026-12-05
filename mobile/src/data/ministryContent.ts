@@ -157,6 +157,24 @@ export interface StudyGuide {
   reflectionQuestions: string[];
 }
 
+export interface BibleReadingPlan {
+  id: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+  totalChapters: number;
+  chapters: { day: number; ref: string; focus: string }[];
+}
+
+export interface FastingPreset {
+  id: string;
+  label: string;
+  hours: number;
+  verseRef: string;
+  description: string;
+  openingPrayer: string;
+}
+
 export interface JournalNote {
   id: string;
   type: 'Reflexão' | 'Memória de Betel' | 'Oração';
@@ -1285,3 +1303,113 @@ export function getStudyGuideForEpisode(ep: EpisodeItem): StudyGuide {
     ],
   };
 }
+
+// ============================================================================
+// OS 3 PILARES DA BASE: LEITURA DA PALAVRA, JEJUM E ORAÇÃO
+// ============================================================================
+export const BIBLE_READING_PLANS: BibleReadingPlan[] = [
+  {
+    id: 'biblia-lucas',
+    badge: '📖 Leitura do Canal · 24 Capítulos',
+    title: 'Evangelho de Lucas — Vida de Jesus',
+    subtitle: 'Um capítulo por dia no ritmo das Lives de Oração do Rai & Lu.',
+    totalChapters: 12,
+    chapters: [
+      { day: 1, ref: 'Lucas 1', focus: 'Para Deus não há impossíveis em Suas promessas.' },
+      { day: 2, ref: 'Lucas 2', focus: 'Glória a Deus nas maiores alturas e paz na terra.' },
+      { day: 3, ref: 'Lucas 3', focus: 'Preparai o caminho do Senhor, endireitai Suas veredas.' },
+      { day: 4, ref: 'Lucas 4', focus: 'Jesus vence no deserto com “Está escrito”.' },
+      { day: 5, ref: 'Lucas 5', focus: 'Lança a rede sob a Tua Palavra.' },
+      { day: 6, ref: 'Lucas 6', focus: 'A casa firmada sobre a rocha permanece firme.' },
+      { day: 7, ref: 'Lucas 7', focus: 'Fé que surpreende Jesus e restaura famílias.' },
+      { day: 8, ref: 'Lucas 8', focus: 'Boa terra: ouvir, reter e frutificar com perseverança.' },
+      { day: 9, ref: 'Lucas 9', focus: 'Negar-se a si mesmo e seguir a Cristo diariamente.' },
+      { day: 10, ref: 'Lucas 10', focus: 'Maria escolheu a boa parte aos pés de Jesus.' },
+      { day: 11, ref: 'Lucas 11', focus: 'Senhor, ensina-nos a orar.' },
+      { day: 12, ref: 'Lucas 12', focus: 'Buscai primeiro o Reino de Deus sem ansiedade.' },
+    ],
+  },
+  {
+    id: 'biblia-proverbios',
+    badge: '📖 Sabedoria no Lar · 15 Dias',
+    title: 'Provérbios — Sabedoria para a Casa',
+    subtitle: 'Um capítulo por dia para decisões, finanças, palavras e paz em família.',
+    totalChapters: 10,
+    chapters: [
+      { day: 1, ref: 'Provérbios 1', focus: 'O temor do Senhor é o princípio do saber.' },
+      { day: 2, ref: 'Provérbios 3', focus: 'Confia no Senhor de todo o teu coração.' },
+      { day: 3, ref: 'Provérbios 4', focus: 'A vereda dos justos é como a luz da aurora (Pv 4:18).' },
+      { day: 4, ref: 'Provérbios 10', focus: 'A bênção do Senhor enriquece e não acrescenta dores.' },
+      { day: 5, ref: 'Provérbios 14', focus: 'A mulher sábia edifica a sua casa.' },
+      { day: 6, ref: 'Provérbios 15', focus: 'A resposta branda desvia o furor.' },
+      { day: 7, ref: 'Provérbios 16', focus: 'Consagra ao Senhor as tuas obras.' },
+      { day: 8, ref: 'Provérbios 18', focus: 'A morte e a vida estão no poder da língua.' },
+      { day: 9, ref: 'Provérbios 22', focus: 'Ensina a criança no caminho em que deve andar.' },
+      { day: 10, ref: 'Provérbios 31', focus: 'Honra, virtude e temor ao Senhor no lar.' },
+    ],
+  },
+  {
+    id: 'biblia-salmos',
+    badge: '📖 Paz & Secreto · 7 Dias',
+    title: 'Salmos de Paz & Refúgio em Deus',
+    subtitle: 'Para acalmar a mente, blindar o lar e descansar na presença do Altíssimo.',
+    totalChapters: 7,
+    chapters: [
+      { day: 1, ref: 'Salmo 1', focus: 'Bem-aventurado quem tem prazer na Palavra dia e noite.' },
+      { day: 2, ref: 'Salmo 23', focus: 'O Senhor é o meu pastor; nada me faltará.' },
+      { day: 3, ref: 'Salmo 27', focus: 'O Senhor é a minha luz e a minha salvação.' },
+      { day: 4, ref: 'Salmo 46', focus: 'Aquietai-vos e sabei que Eu sou Deus.' },
+      { day: 5, ref: 'Salmo 91', focus: 'Aquele que habita no esconderijo do Altíssimo.' },
+      { day: 6, ref: 'Salmo 121', focus: 'O meu socorro vem do Senhor, que fez o céu e a terra.' },
+      { day: 7, ref: 'Salmo 127', focus: 'Se o Senhor não edificar a casa, em vão trabalham os que a edificam.' },
+    ],
+  },
+];
+
+export const FASTING_PRESETS: FastingPreset[] = [
+  {
+    id: 'fast-12h',
+    label: 'Jejum Parcial (12h)',
+    hours: 12,
+    verseRef: 'Mateus 6:17-18 ARA',
+    description: 'Entrega das primeiras 12 horas do dia em oração e dependência de Deus.',
+    openingPrayer:
+      '“Senhor, separo estas 12 horas para silenciar a carne e inclinar o meu espírito à Tua voz. Fala ao meu coração e guarda a minha casa, em nome de Jesus. Amém.”',
+  },
+  {
+    id: 'fast-madrugada',
+    label: 'Vigília da Madrugada (6h)',
+    hours: 6,
+    verseRef: 'Salmo 63:1 ARA',
+    description: 'Consagração especial unida à Quarta Vigília (03:00 AM).',
+    openingPrayer:
+      '“Ó Deus, Tu és o meu Deus forte; eu Te busco ansiosamente nesta madrugada. Enche meu lar da Tua paz e direção. Amém.”',
+  },
+  {
+    id: 'fast-daniel',
+    label: 'Jejum de Daniel (24h)',
+    hours: 24,
+    verseRef: 'Daniel 10:2-3 ARA',
+    description: 'Abstinência de manjares, doces e carnes — foco em clareza espiritual e santificação.',
+    openingPrayer:
+      '“Pai, como Daniel, entrego minhas preferências para buscar sabedoria e discernimento do alto. Revela a Tua vontade para minha família. Amém.”',
+  },
+  {
+    id: 'fast-ester',
+    label: 'Clamor de Ester (24h)',
+    hours: 24,
+    verseRef: 'Ester 4:16 ARA',
+    description: 'Jejum de intercessão intensa por livramento, restauração e causas impossíveis.',
+    openingPrayer:
+      '“Senhor dos Exércitos, coloco diante do Teu trono esta causa impossível. Age com favor e graça onde nossas mãos não alcançam. Amém.”',
+  },
+  {
+    id: 'fast-telas',
+    label: 'Jejum de Telas & Redes (12h)',
+    hours: 12,
+    verseRef: 'Salmo 46:10 ARA',
+    description: 'Pausa das redes sociais e distrações para ler a Palavra e ouvir a família.',
+    openingPrayer:
+      '“Senhor, desconecto do barulho do mundo para me conectar totalmente à Tua presença e à minha casa hoje. Amém.”',
+  },
+];

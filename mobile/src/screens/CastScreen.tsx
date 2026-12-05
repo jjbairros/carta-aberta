@@ -19,6 +19,7 @@ import { sortEpisodesChronologically } from '../services/youtubeService';
 import {
   AnimatedSegmentedControl,
   FadeInView,
+  HeavenlySkyBackdrop,
   SpringPressable,
 } from '../components/SacredAtmosphere';
 
@@ -26,7 +27,7 @@ type ViewMode = 'chronological' | 'series' | 'saved';
 type SortDirection = 'newest' | 'oldest';
 
 export const CastScreen: React.FC = () => {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const {
     channelEpisodes,
     watchedEpisodeIds,
@@ -125,6 +126,7 @@ export const CastScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgCanvas }]}>
+      <HeavenlySkyBackdrop isDark={isDark} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <FadeInView delay={0}>
           <View style={styles.topRow}>

@@ -9,17 +9,19 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../theme/ThemeContext';
 import { FONTS, RADII, SOFT_SHADOW } from '../theme/tokens';
 import { useApp } from '../context/AppContext';
 import { JournalNote } from '../data/ministryContent';
-import { LinearGradient } from 'expo-linear-gradient';
 import {
+  CelestialButton,
   CelestialLightRays,
   FadeInView,
   FloatingLightParticles,
+  HeavenlySkyBackdrop,
+  LuminousBorderCard,
   SacredHalo,
-  ShimmerSweep,
   SpringPressable,
 } from '../components/SacredAtmosphere';
 
@@ -36,7 +38,7 @@ const FILTER_TABS: { key: JournalFilter; label: string }[] = [
 ];
 
 export const MinhaCartaScreen: React.FC = () => {
-  const { colors, fontScale, setFontScale, toggleTheme } = useTheme();
+  const { colors, isDark, fontScale, setFontScale, toggleTheme } = useTheme();
   const {
     journalNotes,
     highlightedVerses,
@@ -70,36 +72,56 @@ export const MinhaCartaScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bgCanvas }]}>
+      <HeavenlySkyBackdrop isDark={isDark} />
+
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <FadeInView delay={0}>
-          <LinearGradient
-            colors={['#131821', '#241D15', '#352617']}
-            style={styles.journalHero}
+          <LuminousBorderCard
+            isDark={isDark}
+            borderRadius={RADII.xxl}
+            borderWidth={1.8}
+            speedMs={8000}
+            style={{ marginBottom: 18 }}
           >
-            <CelestialLightRays
-              size={250}
-              color="#EED194"
-              opacity={0.14}
-              style={{ top: -85, alignSelf: 'center' }}
-            />
-            <SacredHalo size={175} color="#E5C07B" style={{ top: -48 }} />
-            <FloatingLightParticles color="#F5DFAC" />
-            <Text style={styles.scriptTitle}>Deus nosso centro ♥</Text>
-            <Text style={styles.subText}>Caderno Espiritual · Memórias de Betel</Text>
-
-            <SpringPressable
-              onPress={() => setComposerOpen(prev => !prev)}
-              style={styles.heroWriteBtn}
+            <LinearGradient
+              colors={
+                isDark
+                  ? ['#131926', '#1B2334', '#242019']
+                  : ['#FFFFFF', '#FFFCF4', '#F3F8FF']
+              }
+              style={styles.journalHero}
             >
-              <ShimmerSweep delay={2400} duration={1800} />
-              <Text style={styles.heroWriteText}>
-                {composerOpen ? 'Fechar caderno' : '✒️ Nova anotação'}
+              <CelestialLightRays
+                size={260}
+                color={isDark ? '#F2D69A' : '#E6C27A'}
+                opacity={isDark ? 0.14 : 0.24}
+                style={{ top: -85, alignSelf: 'center' }}
+              />
+              <SacredHalo
+                size={180}
+                color={isDark ? '#E5C27D' : '#FFF1C9'}
+                style={{ top: -48 }}
+              />
+              <FloatingLightParticles color={isDark ? '#F6DFAC' : '#DFB868'} />
+              <Text style={[styles.scriptTitle, { color: colors.brandPrimary }]}>
+                Deus nosso centro ♥
               </Text>
-            </SpringPressable>
-          </LinearGradient>
+              <Text style={[styles.subText, { color: colors.textSecondary }]}>
+                Caderno Espiritual · Memórias de Betel
+              </Text>
+
+              <View style={{ marginTop: 16 }}>
+                <CelestialButton
+                  label={composerOpen ? 'Fechar caderno' : '✒️ Nova anotação ✨'}
+                  variant="radiant"
+                  isDark={isDark}
+                  onPress={() => setComposerOpen(prev => !prev)}
+                />
+              </View>
+            </LinearGradient>
+          </LuminousBorderCard>
         </FadeInView>
 
-        {/* Compositor limpo e expansível */}
         {composerOpen && (
           <FadeInView>
             <View style={[styles.cleanCard, { backgroundColor: colors.bgSurface }]}>
@@ -136,17 +158,18 @@ export const MinhaCartaScreen: React.FC = () => {
                 multiline
                 style={[styles.input, { backgroundColor: colors.bgWarm, color: colors.textPrimary }]}
               />
-              <SpringPressable
-                onPress={handleSave}
-                style={[styles.primaryBtn, { backgroundColor: colors.textPrimary }]}
-              >
-                <Text style={[styles.primaryBtnText, { color: colors.bgCanvas }]}>Guardar ✒️</Text>
-              </SpringPressable>
+              <View style={{ alignItems: 'flex-end' }}>
+                <CelestialButton
+                  label="Guardar ✒️"
+                  variant="radiant"
+                  isDark={isDark}
+                  onPress={handleSave}
+                />
+              </View>
             </View>
           </FadeInView>
         )}
 
-        {/* Chips de filtro limpos */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -176,7 +199,6 @@ export const MinhaCartaScreen: React.FC = () => {
           })}
         </ScrollView>
 
-        {/* Lista de Versículos Grifados ou Anotações */}
         {activeFilter === 'grifos' ? (
           highlightedVerses.length > 0 ? (
             highlightedVerses.map((v, idx) => (
@@ -231,7 +253,6 @@ export const MinhaCartaScreen: React.FC = () => {
           </Text>
         )}
 
-        {/* Preferências agrupadas em cartão limpo */}
         <FadeInView delay={200}>
           <View style={[styles.cleanCard, { backgroundColor: colors.bgSurface, marginTop: 10 }]}>
             <View style={[styles.settingRow, { borderBottomColor: colors.borderSubtle }]}>
@@ -272,7 +293,7 @@ export const MinhaCartaScreen: React.FC = () => {
               style={[styles.settingRow, { borderBottomColor: colors.borderSubtle }]}
             >
               <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
-                🌓 Tema Claro / Madrugada
+                🌓 Tema Branco Celestial / Vigília
               </Text>
               <Text style={[styles.linkText, { color: colors.brandPrimary }]}>Trocar</Text>
             </Pressable>
@@ -297,7 +318,10 @@ export const MinhaCartaScreen: React.FC = () => {
               <Text style={[styles.linkText, { color: colors.brandPrimary }]}>Abrir</Text>
             </Pressable>
 
-            <Pressable onPress={logout} style={[styles.settingRow, { borderBottomWidth: 0, paddingBottom: 4 }]}>
+            <Pressable
+              onPress={logout}
+              style={[styles.settingRow, { borderBottomWidth: 0, paddingBottom: 4 }]}
+            >
               <Text style={[styles.settingLabel, { color: colors.liveRed }]}>
                 Sair da conta{userEmail ? ` (${userEmail})` : userName ? ` (${userName})` : ''}
               </Text>
@@ -314,28 +338,12 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 22, paddingTop: 18, paddingBottom: 34 },
   journalHero: {
     alignItems: 'center',
-    borderRadius: RADII.xxl,
     paddingVertical: 26,
     paddingHorizontal: 20,
-    marginBottom: 18,
-    overflow: 'hidden',
-    shadowColor: '#22180E',
-    shadowOffset: { width: 0, height: 16 },
-    shadowOpacity: 0.22,
-    shadowRadius: 28,
-    elevation: 7,
-  },
-  scriptTitle: { fontFamily: FONTS.script, fontSize: 36, lineHeight: 40, color: '#F2D392' },
-  subText: { fontFamily: FONTS.uiRegular, fontSize: 12.5, color: 'rgba(247, 243, 236, 0.8)', marginTop: 4 },
-  heroWriteBtn: {
-    marginTop: 16,
-    backgroundColor: '#E8C582',
-    paddingHorizontal: 22,
-    paddingVertical: 10,
-    borderRadius: RADII.pill,
     overflow: 'hidden',
   },
-  heroWriteText: { fontFamily: FONTS.uiBold, fontSize: 12.5, color: '#17120C' },
+  scriptTitle: { fontFamily: FONTS.script, fontSize: 36, lineHeight: 40 },
+  subText: { fontFamily: FONTS.uiRegular, fontSize: 12.5, marginTop: 4 },
   cleanCard: {
     borderRadius: RADII.xl,
     padding: 18,
@@ -354,13 +362,6 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     marginBottom: 10,
   },
-  primaryBtn: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: RADII.pill,
-    alignSelf: 'flex-end',
-  },
-  primaryBtnText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
   filterRow: { gap: 8, paddingBottom: 16 },
   filterChip: {
     paddingHorizontal: 14,
@@ -385,9 +386,5 @@ const styles = StyleSheet.create({
   settingLabel: { fontFamily: FONTS.uiRegular, fontSize: 13.5 },
   linkText: { fontFamily: FONTS.uiSemi, fontSize: 12.5 },
   scaleGroup: { flexDirection: 'row', gap: 6 },
-  scaleBtn: {
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: RADII.pill,
-  },
+  scaleBtn: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: RADII.pill },
 });
