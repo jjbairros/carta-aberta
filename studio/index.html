@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const saved = localStorage.getItem('carta-color-scheme');
+      if (saved === 'light' || saved === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <title>Carta Aberta · Studio Celestial — Palavra, Jejum e Oração</title>
+  <meta name="description" content="Carta Aberta · Deus nosso centro. Leitura da Palavra, Jejum, Oração e Cast oficial @cartabertacast." />
+
+  <!-- Google Fonts (resources.cesaroeduardo.com: Cormorant Garamond + DM Sans + DM Mono + Caveat) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet" />
+
+  <!-- Phosphor Icons (curated on resources.cesaroeduardo.com) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/duotone/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Real-time WebGL GLSL Celestial Clouds & God-Rays Shader (OpenShaders / Three.js inspired) -->
+  <canvas id="celestialCanvas" class="celestial-canvas" aria-hidden="true"></canvas>
+  <div class="heavenly-veil" aria-hidden="true"></div>
+
+  <!-- Top Ambient Header -->
+  <header class="top-shell">
+    <div class="top-inner">
+      <div class="brand-cluster">
+        <button type="button" class="brand-home-btn" onclick="switchView('inicio')" aria-label="Ir para o Início">
+          <span class="brand-emblem" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 64 64" fill="none">
+              <path d="M12 22C12 19.2 14.2 17 17 17H47C49.8 17 52 19.2 52 22V44C52 46.8 49.8 49 47 49H17C14.2 49 12 46.8 12 44V22Z" stroke="currentColor" stroke-width="2.6"/>
+              <path d="M14 21.5L32 34.5L50 21.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M32 10V22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="32" cy="10" r="2.3" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="brand-text-wrap">
+            <span class="brand-script">Deus nosso centro ♥</span>
+            <span class="brand-name" id="headerGreeting">Paz, Família</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="top-controls">
+        <a href="../" class="chip-link" title="Voltar ao layout clássico (v1)">
+          <i class="ph ph-arrows-left-right" aria-hidden="true"></i>
+          <span>Layout v1</span>
+        </a>
+
+        <!-- WCAG 2.2.2 Pause/Play control for continuous shader/border ambient motion -->
+        <button type="button" class="icon-orb" id="btnToggleMotion" onclick="toggleAmbientMotion()" aria-label="Pausar animações de fundo" title="Pausar/Retomar brilho animado">
+          <i class="ph ph-pause" id="motionIcon" aria-hidden="true"></i>
+        </button>
+
+        <!-- Tactile chime sound toggle (Bencho Sounds inspired Web Audio synthesis) -->
+        <button type="button" class="icon-orb" id="btnToggleSound" onclick="toggleSoundFx()" aria-label="Ativar sons suaves ao toque" title="Sons suaves de toque">
+          <i class="ph ph-speaker-simple-slash" id="soundIcon" aria-hidden="true"></i>
+        </button>
+
+        <!-- Two-state color-scheme toggle per modern-web-guidance -->
+        <button type="button" class="icon-orb" id="btnThemeToggle" onclick="toggleThemeScheme()" aria-label="Alternar tema claro e escuro" title="Branco Celestial / Quarta Vigília">
+          <span class="theme-icon-light" aria-hidden="true"><i class="ph-duotone ph-moon-stars"></i></span>
+          <span class="theme-icon-dark" aria-hidden="true"><i class="ph-duotone ph-sun-horizon"></i></span>
+        </button>
+
+        <button type="button" class="icon-orb" onclick="openDialogById('dlgNotifications')" aria-label="Abrir notificações">
+          <i class="ph-duotone ph-bell-ringing" aria-hidden="true"></i>
+          <span class="pulse-badge" id="notifDot" hidden></span>
+        </button>
+
+        <button type="button" class="avatar-orb" id="btnAvatar" onclick="openAccountDialog()" aria-label="Abrir perfil e conta">
+          <span id="avatarInitials">CA</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="app-stage" id="appStage">
+    <!-- Live YouTube Auto-Detected Ribbon -->
+    <a id="liveRibbon" class="live-ribbon beam-surface" href="https://www.youtube.com/@cartabertacast/streams" target="_blank" rel="noopener" hidden>
+      <span class="live-ping" aria-hidden="true"></span>
+      <span class="live-ribbon-copy">
+        <span class="mono-kicker live-kicker">AO VIVO AGORA · RAI &amp; LU</span>
+        <strong id="liveRibbonTitle">Live de Oração no canal @cartabertacast</strong>
+      </span>
+      <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+    </a>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 1: INÍCIO (SANTUÁRIO + OS 3 PILARES + BENTO CELESTIAL)      -->
+    <!-- ================================================================ -->
+    <section class="view-section active" id="view-inicio" aria-label="Início">
+      <div class="bento-hero-grid">
+        <!-- Primary Heavenly Word Hero (21st.dev Border Beam + Spotlight + Kinetic Serif) -->
+        <article class="beam-card spotlight-card hero-word-card reveal-item" style="--stagger:0">
+          <div class="hero-rays" aria-hidden="true"></div>
+          <div class="hero-top-meta">
+            <span class="mono-pill">
+              <i class="ph-duotone ph-sparkle" aria-hidden="true"></i>
+              <span id="heroPersonaKicker">PALAVRA DE HOJE · RAI &amp; LU</span>
+            </span>
+            <button type="button" class="mini-ghost-btn" onclick="openVerseCardFromHero()" aria-label="Gerar cartão para Status ou Stories">
+              <i class="ph ph-export" aria-hidden="true"></i>
+              <span>Cartão</span>
+            </button>
+          </div>
+
+          <div class="hero-book-icon" aria-hidden="true">
+            <i class="ph-duotone ph-book-open-text"></i>
+          </div>
+
+          <h1 class="hero-title" id="heroTitle">Nossa casa, um verdadeiro altar</h1>
+
+          <div class="sacred-rule" aria-hidden="true">
+            <span></span><i class="ph-duotone ph-sparkle"></i><span></span>
+          </div>
+
+          <blockquote class="hero-verse" id="heroVerse">
+            “Melhor é serem dois do que um... o cordão de três dobras não se rebenta com facilidade.”
+          </blockquote>
+          <p class="mono-kicker hero-ref" id="heroRef">ECLESIASTES 4:9-12 · ARA</p>
+
+          <div class="hero-actions">
+            <button type="button" class="celestial-btn magnetic-btn" onclick="openDevotionalDialog()">
+              <span class="btn-beam" aria-hidden="true"></span>
+              <span class="btn-inner">
+                <i class="ph-duotone ph-sun-horizon" aria-hidden="true"></i>
+                <span>Ler e Meditar</span>
+                <span aria-hidden="true">✨</span>
+              </span>
+            </button>
+
+            <div class="persona-switch-inline" role="group" aria-label="Escolher jornada">
+              <button type="button" class="micro-pill" data-persona="eles" onclick="setPersona('eles')">Eles</button>
+              <button type="button" class="micro-pill" data-persona="elas" onclick="setPersona('elas')">Elas</button>
+              <button type="button" class="micro-pill active" data-persona="casal" onclick="setPersona('casal')">Casal</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Secondary Column: Os 3 Pilares da Base (Palavra · Jejum · Oração) -->
+        <article class="beam-card spotlight-card pillars-bento reveal-item" style="--stagger:1">
+          <div class="card-head-row">
+            <div>
+              <span class="mono-kicker accent">✦ A BASE DO MINISTÉRIO</span>
+              <h2 class="card-h2">Tríplice Altar de Hoje</h2>
+            </div>
+            <span class="streak-badge" id="pillarsBadge">0/3 hoje</span>
+          </div>
+          <p class="card-lead">Caminhada diária firmada na Palavra, no Jejum e na Oração no secreto.</p>
+
+          <div class="pillars-stack">
+            <!-- Pilar 1: Palavra -->
+            <div class="pillar-row spotlight-sub" id="pillarRowWord">
+              <button type="button" class="pillar-check" onclick="togglePillar('word')" aria-label="Marcar Leitura da Palavra">
+                <i class="ph-duotone ph-book-open-text" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="pillar-info" onclick="switchView('palavra')">
+                <strong>📖 Leitura da Palavra</strong>
+                <span id="pillarWordSub">Evangelho de Lucas · Capítulo do dia</span>
+              </button>
+              <span class="pillar-status-tag" id="pillarWordTag">Ler</span>
+            </div>
+
+            <!-- Pilar 2: Jejum -->
+            <div class="pillar-row spotlight-sub" id="pillarRowFast">
+              <button type="button" class="pillar-check" onclick="togglePillar('fast')" aria-label="Marcar Jejum">
+                <i class="ph-duotone ph-bird" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="pillar-info" onclick="openAltarTab('jejum')">
+                <strong>🕊️ Jejum Consagrado</strong>
+                <span id="pillarFastSub">Parcial 12h · Daniel · Madrugada</span>
+              </button>
+              <span class="pillar-status-tag" id="pillarFastTag">Iniciar</span>
+            </div>
+
+            <!-- Pilar 3: Oração -->
+            <div class="pillar-row spotlight-sub" id="pillarRowPrayer">
+              <button type="button" class="pillar-check" onclick="togglePillar('prayer')" aria-label="Marcar Oração">
+                <i class="ph-duotone ph-hands-praying" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="pillar-info" onclick="openAltarTab('oracao')">
+                <strong>🙏 Oração no Secreto</strong>
+                <span id="pillarPrayerSub">Relógio do Secreto · Quarta Vigília 03h</span>
+              </button>
+              <span class="pillar-status-tag" id="pillarPrayerTag">Orar</span>
+            </div>
+          </div>
+
+          <div class="progress-shell">
+            <div class="progress-fill" id="pillarsProgressFill" style="width:0%"></div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Swiss Hairline Utility Strip (resources.cesaroeduardo.com inspired micro-hover rows) -->
+      <div class="swiss-strip reveal-item" style="--stagger:2">
+        <button type="button" class="swiss-cell" onclick="toggleVigiliaAlert()">
+          <span class="swiss-icon"><i class="ph-duotone ph-flame"></i></span>
+          <span class="swiss-copy">
+            <strong>🕯️ Quarta Vigília · 03:00</strong>
+            <small id="vigiliaStripSub">Sexta · Lucas 4 · Ativar lembrete</small>
+          </span>
+          <i class="ph ph-arrow-up-right swiss-arrow" aria-hidden="true"></i>
+        </button>
+
+        <button type="button" class="swiss-cell" onclick="openCommunityDialog('testimonies')">
+          <span class="swiss-icon"><i class="ph-duotone ph-sparkle"></i></span>
+          <span class="swiss-copy">
+            <strong>✨ O que Deus fez</strong>
+            <small>Mural real de testemunhos</small>
+          </span>
+          <i class="ph ph-arrow-up-right swiss-arrow" aria-hidden="true"></i>
+        </button>
+
+        <button type="button" class="swiss-cell" onclick="openCommunityDialog('questions')">
+          <span class="swiss-icon"><i class="ph-duotone ph-chat-circle-dots"></i></span>
+          <span class="swiss-copy">
+            <strong>💬 Caixinha Rai &amp; Lu</strong>
+            <small>Envie perguntas para o Cast</small>
+          </span>
+          <i class="ph ph-arrow-up-right swiss-arrow" aria-hidden="true"></i>
+        </button>
+
+        <button type="button" class="swiss-cell" onclick="openDialogById('dlgSos')">
+          <span class="swiss-icon"><i class="ph-duotone ph-shield-check"></i></span>
+          <span class="swiss-copy">
+            <strong>🕊️ Oração SOS</strong>
+            <small>Socorro imediato no secreto</small>
+          </span>
+          <i class="ph ph-arrow-up-right swiss-arrow" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <!-- Lower Bento: Live YouTube Featured Video + Live Quick Poll -->
+      <div class="bento-lower-grid">
+        <article class="beam-card spotlight-card featured-video-card reveal-item" style="--stagger:3">
+          <div class="card-head-row" style="margin-bottom:14px;">
+            <span class="mono-kicker accent">🎙️ RECENTE NO YOUTUBE · @CARTABERTACAST</span>
+            <button type="button" class="text-link-btn" onclick="switchView('cast')">Ver todos →</button>
+          </div>
+          <div id="homeFeaturedVideo" class="featured-video-body">
+            <div class="micro-loader" aria-label="Carregando vídeos do YouTube"></div>
+          </div>
+        </article>
+
+        <article class="surface-card spotlight-card poll-card reveal-item" id="homePollCard" style="--stagger:4">
+          <span class="mono-kicker accent">📊 ENQUETE DA FAMÍLIA</span>
+          <h3 class="card-h3" id="pollQuestion">Carregando enquete do canal...</h3>
+          <div id="pollOptionsWrap" class="poll-options-wrap"></div>
+          <p class="mono-footnote" id="pollFooter"></p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 2: PALAVRA (PILAR 1 — BÍBLIA DIÁRIA · PLANOS 21D · TRILHAS) -->
+    <!-- ================================================================ -->
+    <section class="view-section" id="view-palavra" aria-label="Leitura da Palavra">
+      <div class="section-intro reveal-item" style="--stagger:0">
+        <span class="mono-kicker accent">✦ PILAR 1 DA BASE</span>
+        <h2 class="section-title">📖 Leitura da Palavra</h2>
+        <p class="section-sub">Capítulos bíblicos diários, planos guiados de 14/21 dias e trilhas organizadas do canal.</p>
+      </div>
+
+      <!-- Sliding Segmented Pill Control (Origin UI / resources.cesaroeduardo.com) -->
+      <div class="segmented-bar" data-segmented="palavra" role="tablist">
+        <div class="segmented-thumb" aria-hidden="true"></div>
+        <button type="button" role="tab" aria-selected="true" class="seg-btn active" data-seg-val="biblia" onclick="setPalavraTab('biblia')">📖 Bíblia Diária</button>
+        <button type="button" role="tab" aria-selected="false" class="seg-btn" data-seg-val="planos" onclick="setPalavraTab('planos')">🗓️ Planos 14/21d</button>
+        <button type="button" role="tab" aria-selected="false" class="seg-btn" data-seg-val="trilhas" onclick="setPalavraTab('trilhas')">📚 Trilhas Cast</button>
+      </div>
+
+      <div id="palavraGrid" class="cards-grid"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 3: ALTAR (PILARES 2 & 3 — ORAÇÃO · JEJUM AO VIVO · CASAL)   -->
+    <!-- ================================================================ -->
+    <section class="view-section" id="view-altar" aria-label="Altar de Oração, Jejum e Casal">
+      <div class="section-intro reveal-item" style="--stagger:0">
+        <span class="mono-kicker accent">✦ PILARES 2 &amp; 3 DA BASE</span>
+        <h2 class="section-title">🕯️ Altar do Lar</h2>
+        <p class="section-sub">Relógio do Secreto, cronômetro vivo de Jejum, Mural de Intercessão e Cordão de Três Dobras.</p>
+      </div>
+
+      <div class="segmented-bar" data-segmented="altar" role="tablist">
+        <div class="segmented-thumb" aria-hidden="true"></div>
+        <button type="button" role="tab" aria-selected="true" class="seg-btn active" data-seg-val="oracao" onclick="openAltarTab('oracao')">🙏 Oração</button>
+        <button type="button" role="tab" aria-selected="false" class="seg-btn" data-seg-val="jejum" onclick="openAltarTab('jejum')">🕊️ Jejum</button>
+        <button type="button" role="tab" aria-selected="false" class="seg-btn" data-seg-val="casal" onclick="openAltarTab('casal')">💑 Casal</button>
+      </div>
+
+      <!-- SUB-VIEW ALTAR 1: ORAÇÃO -->
+      <div class="altar-pane active" id="altar-oracao">
+        <div class="altar-two-col">
+          <article class="beam-card sanctuary-timer-card spotlight-card">
+            <div class="hero-rays" aria-hidden="true"></div>
+            <span class="mono-kicker accent">🙏 RELÓGIO DO SECRETO · QUARTA VIGÍLIA</span>
+            <p class="timer-hint" id="prayerBreathHint">Feche a porta e ore ao Pai em secreto (Mateus 6:6)</p>
+
+            <div class="celestial-ring-stage" id="prayerRingStage">
+              <div class="ring-wave wave-1" aria-hidden="true"></div>
+              <div class="ring-wave wave-2" aria-hidden="true"></div>
+              <div class="ring-core">
+                <span class="ring-digits" id="prayerDigits">20:00</span>
+                <span class="mono-kicker accent" id="prayerPhaseLabel">Silêncio &amp; Adoração</span>
+              </div>
+            </div>
+
+            <div class="preset-pills">
+              <button type="button" class="micro-pill" data-pmin="10" onclick="selectPrayerPreset(10)">10 min</button>
+              <button type="button" class="micro-pill active" data-pmin="20" onclick="selectPrayerPreset(20)">20 min</button>
+              <button type="button" class="micro-pill" data-pmin="30" onclick="selectPrayerPreset(30)">30 min</button>
+              <button type="button" class="micro-pill" data-pmin="60" onclick="selectPrayerPreset(60)">60 min</button>
+            </div>
+
+            <div class="timer-cta-row">
+              <button type="button" class="celestial-btn magnetic-btn" onclick="togglePrayerTimer()">
+                <span class="btn-beam" aria-hidden="true"></span>
+                <span class="btn-inner" id="prayerToggleLabel">▶ Iniciar Oração ✨</span>
+              </button>
+              <button type="button" class="icon-orb" onclick="resetPrayerTimer()" aria-label="Reiniciar relógio">
+                <i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i>
+              </button>
+            </div>
+          </article>
+
+          <article class="surface-card prayer-mural-card">
+            <div class="card-head-row">
+              <div>
+                <span class="mono-kicker accent">🙏 COMUNIDADE REAL</span>
+                <h3 class="card-h3">Mural de Intercessão</h3>
+              </div>
+              <button type="button" class="mini-pill-btn" onclick="toggleDrawerBox('prayerComposerBox')">+ Pedir oração</button>
+            </div>
+
+            <div id="prayerComposerBox" class="inline-composer" hidden>
+              <textarea id="prayerInput" rows="3" placeholder="Compartilhe seu pedido para a família Carta Aberta orar..."></textarea>
+              <div class="composer-foot">
+                <label class="check-inline"><input type="checkbox" id="prayerAnonCheck" /> Anônimo</label>
+                <button type="button" class="celestial-btn compact" onclick="submitPrayer()">
+                  <span class="btn-beam" aria-hidden="true"></span>
+                  <span class="btn-inner">Enviar 🙏</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="prayersList" class="stack-list"></div>
+          </article>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW ALTAR 2: JEJUM AO VIVO -->
+      <div class="altar-pane" id="altar-jejum">
+        <div class="altar-two-col">
+          <article class="beam-card sanctuary-timer-card spotlight-card" id="fastingStageCard"></article>
+          <article class="surface-card">
+            <span class="mono-kicker accent">✨ MEMÓRIAS DE CONSAGRAÇÃO</span>
+            <h3 class="card-h3">Seus Jejuns Registrados</h3>
+            <p class="card-lead">Cada entrega no secreto fica guardada como marco de fé na sua caminhada.</p>
+            <div id="fastingHistoryList" class="stack-list"></div>
+          </article>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW ALTAR 3: CASAL CONECTADO -->
+      <div class="altar-pane" id="altar-casal">
+        <article class="beam-card couple-banner spotlight-card">
+          <div class="hero-rays" aria-hidden="true"></div>
+          <span class="mono-kicker accent">💑 CORDÃO DE TRÊS DOBRAS · PERGUNTA DA MESA</span>
+          <blockquote class="couple-quote">“Em que área da nossa rotina posso te ouvir melhor esta semana?”</blockquote>
+          <div class="couple-code-bar">
+            <span class="mono-pill" id="coupleStatusPill">🔗 Código do lar: CARTA-412</span>
+            <button type="button" class="mini-pill-btn" onclick="toggleDrawerBox('couplePairBox')">Conectar cônjuge</button>
+          </div>
+          <div id="couplePairBox" class="inline-composer" style="max-width:440px;margin:14px auto 0;" hidden>
+            <div class="pair-input-row">
+              <input type="text" id="joinCoupleInput" placeholder="Código do cônjuge (ex.: CARTA-412)" />
+              <button type="button" class="celestial-btn compact" onclick="handleJoinCouple()">
+                <span class="btn-beam" aria-hidden="true"></span>
+                <span class="btn-inner">Entrar</span>
+              </button>
+            </div>
+            <button type="button" class="text-link-btn" style="margin-top:8px;" onclick="handleCreateCouple()">✦ Gerar meu código exclusivo</button>
+            <p class="mono-footnote" id="couplePairMsg"></p>
+          </div>
+        </article>
+
+        <div class="altar-two-col" style="margin-top:18px;">
+          <article class="surface-card">
+            <div class="card-head-row">
+              <div>
+                <span class="mono-kicker accent">🎯 ORAÇÃO EM FAMÍLIA</span>
+                <h3 class="card-h3">Alvos de Oração</h3>
+              </div>
+              <button type="button" class="mini-pill-btn" onclick="toggleDrawerBox('goalComposerBox')">+ Novo alvo</button>
+            </div>
+            <div id="goalComposerBox" class="inline-composer" hidden>
+              <input type="text" id="goalInput" placeholder="Ex.: Sabedoria nas decisões da casa..." />
+              <div class="composer-foot" style="justify-content:flex-end;">
+                <button type="button" class="celestial-btn compact" onclick="submitCoupleGoal()">
+                  <span class="btn-beam" aria-hidden="true"></span>
+                  <span class="btn-inner">Salvar alvo ✨</span>
+                </button>
+              </div>
+            </div>
+            <div id="coupleGoalsList" class="stack-list"></div>
+          </article>
+
+          <article class="surface-card">
+            <div class="card-head-row">
+              <div>
+                <span class="mono-kicker accent">✉️ HONRA &amp; ALIANÇA</span>
+                <h3 class="card-h3">Cartas do Casal</h3>
+              </div>
+              <button type="button" class="mini-pill-btn" onclick="toggleDrawerBox('letterComposerBox')">+ Escrever</button>
+            </div>
+            <div id="letterComposerBox" class="inline-composer" hidden>
+              <input type="text" id="letterTitleInput" placeholder="Título da carta" />
+              <textarea id="letterBodyInput" rows="3" placeholder="Escreva uma carta de honra, perdão ou oração..."></textarea>
+              <div class="composer-foot" style="justify-content:flex-end;">
+                <button type="button" class="celestial-btn compact" onclick="submitCoupleLetter()">
+                  <span class="btn-beam" aria-hidden="true"></span>
+                  <span class="btn-inner">Enviar ✉️</span>
+                </button>
+              </div>
+            </div>
+            <div id="coupleLettersList" class="stack-list"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 4: CAST (100% YOUTUBE @cartabertacast — ZERO HOSPEDAGEM)    -->
+    <!-- ================================================================ -->
+    <section class="view-section" id="view-cast" aria-label="Carta Aberta Cast">
+      <div class="section-intro reveal-item" style="--stagger:0">
+        <span class="mono-kicker accent">🎙️ CANAL OFICIAL @CARTABERTACAST</span>
+        <h2 class="section-title">Carta Aberta Cast</h2>
+        <p class="section-sub">Capas HD e vídeos oficiais sincronizados direto do YouTube com Guia de Estudo e marcação de progresso.</p>
+      </div>
+
+      <div class="cast-toolbar">
+        <div class="segmented-bar" data-segmented="cast" role="tablist">
+          <div class="segmented-thumb" aria-hidden="true"></div>
+          <button type="button" role="tab" aria-selected="true" class="seg-btn active" data-seg-val="recent" onclick="setCastTab('recent')">🕒 Recentes</button>
+          <button type="button" role="tab" aria-selected="false" class="seg-btn" data-seg-val="series" onclick="setCastTab('series')">📚 Séries</button>
+          <button type="button" role="tab" aria-selected="false" class="seg-btn" data-seg-val="saved" onclick="setCastTab('saved')">⭐ Salvos</button>
+        </div>
+
+        <label class="search-pill">
+          <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+          <input type="search" id="castSearchInput" placeholder="Buscar vídeo ou versículo..." oninput="renderCast()" />
+        </label>
+      </div>
+
+      <div id="castGrid" class="cast-grid"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 5: MINHA CARTA (CADERNO · MEMÓRIAS DE BETEL · GRIFOS)       -->
+    <!-- ================================================================ -->
+    <section class="view-section" id="view-carta" aria-label="Minha Carta">
+      <article class="beam-card couple-banner spotlight-card reveal-item" style="--stagger:0">
+        <div class="hero-rays" aria-hidden="true"></div>
+        <span class="brand-script big">Deus nosso centro ♥</span>
+        <p class="section-sub" style="margin:6px 0 18px;">Caderno Espiritual · Memórias de Betel · Versículos Grifados</p>
+        <button type="button" class="celestial-btn magnetic-btn" onclick="toggleDrawerBox('journalComposerBox')">
+          <span class="btn-beam" aria-hidden="true"></span>
+          <span class="btn-inner">✒️ Nova Anotação ✨</span>
+        </button>
+
+        <div id="journalComposerBox" class="inline-composer" style="max-width:520px;margin:16px auto 0;text-align:left;" hidden>
+          <div class="preset-pills" style="justify-content:flex-start;margin-bottom:10px;">
+            <button type="button" class="micro-pill active" data-jtype="Reflexão" onclick="setJournalType('Reflexão')">Reflexão</button>
+            <button type="button" class="micro-pill" data-jtype="Memória de Betel" onclick="setJournalType('Memória de Betel')">✨ Betel</button>
+            <button type="button" class="micro-pill" data-jtype="Oração" onclick="setJournalType('Oração')">🙏 Oração</button>
+          </div>
+          <textarea id="journalInput" rows="3" placeholder="O que Deus falou ao seu coração hoje?"></textarea>
+          <div class="composer-foot" style="justify-content:flex-end;">
+            <button type="button" class="celestial-btn compact" onclick="submitJournalNote()">
+              <span class="btn-beam" aria-hidden="true"></span>
+              <span class="btn-inner">Guardar ✒️</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <div class="segmented-bar" data-segmented="carta" role="tablist" style="margin-top:20px;">
+        <div class="segmented-thumb" aria-hidden="true"></div>
+        <button type="button" role="tab" aria-selected="true" class="seg-btn active" data-seg-val="all" onclick="setCartaFilter('all')">Todas</button>
+        <button type="button" role="tab" aria-selected="false" class="seg-btn" data-seg-val="betel" onclick="setCartaFilter('betel')">✨ Betel</button>
+        <button type="button" role="tab" aria-selected="false" class="seg-btn" data-seg-val="grifos" onclick="setCartaFilter('grifos')">💛 Grifos</button>
+      </div>
+
+      <div id="journalList" class="cards-grid"></div>
+    </section>
+  </main>
+
+  <!-- Floating Glassmorphic Dock (21st.dev / 60fps.design inspired) -->
+  <nav class="floating-dock-wrap" aria-label="Navegação principal">
+    <div class="floating-dock beam-surface" id="floatingDock">
+      <div class="dock-indicator" id="dockIndicator" aria-hidden="true"></div>
+      <button type="button" class="dock-item active" data-view="inicio" onclick="switchView('inicio')">
+        <i class="ph-duotone ph-house" aria-hidden="true"></i>
+        <span>Início</span>
+      </button>
+      <button type="button" class="dock-item" data-view="palavra" onclick="switchView('palavra')">
+        <i class="ph-duotone ph-book-open-text" aria-hidden="true"></i>
+        <span>Palavra</span>
+      </button>
+      <button type="button" class="dock-item" data-view="altar" onclick="switchView('altar')">
+        <i class="ph-duotone ph-flame" aria-hidden="true"></i>
+        <span>Altar</span>
+      </button>
+      <button type="button" class="dock-item" data-view="cast" onclick="switchView('cast')">
+        <i class="ph-duotone ph-microphone-stage" aria-hidden="true"></i>
+        <span>Cast</span>
+      </button>
+      <button type="button" class="dock-item" data-view="carta" onclick="switchView('carta')">
+        <i class="ph-duotone ph-envelope-open" aria-hidden="true"></i>
+        <span>Carta</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ================================================================== -->
+  <!-- NATIVE <dialog> TOP-LAYER MODALS (modern-web-guidance compliant!)  -->
+  <!-- ================================================================== -->
+
+  <!-- 1. Palavra de Hoje (Devocional + Marca-texto Amarelo + Cartão) -->
+  <dialog id="dlgDevotional" class="celestial-dialog" closedby="any" aria-labelledby="dlgDevTitle">
+    <div class="dialog-shell">
+      <header class="dialog-head">
+        <span class="mono-kicker accent">📖 PALAVRA DE HOJE</span>
+        <button type="button" class="icon-orb sm" onclick="closeTopLayer(document.getElementById('dlgDevotional'))" aria-label="Fechar Palavra de Hoje" autofocus>
+          <i class="ph ph-x" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="dialog-body" id="dlgDevBody"></div>
+    </div>
+  </dialog>
+
+  <!-- 2. Player YouTube Oficial + Guia de Estudo -->
+  <dialog id="dlgPlayer" class="celestial-dialog wide" closedby="any" aria-labelledby="dlgPlayerTitle">
+    <div class="dialog-shell">
+      <header class="dialog-head">
+        <span class="mono-kicker accent">🎙️ YOUTUBE · GUIA DE ESTUDO</span>
+        <button type="button" class="icon-orb sm" onclick="closePlayerDialog()" aria-label="Fechar vídeo" autofocus>
+          <i class="ph ph-x" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="dialog-body" id="dlgPlayerBody"></div>
+    </div>
+  </dialog>
+
+  <!-- 3. Plano Bíblico / Plano 14-21 Dias / Trilha Detalhe -->
+  <dialog id="dlgPlanDetail" class="celestial-dialog" closedby="any" aria-labelledby="dlgPlanTitle">
+    <div class="dialog-shell">
+      <header class="dialog-head">
+        <span class="mono-kicker accent" id="dlgPlanKicker">PLANO DE LEITURA</span>
+        <button type="button" class="icon-orb sm" onclick="closeTopLayer(document.getElementById('dlgPlanDetail'))" aria-label="Fechar plano" autofocus>
+          <i class="ph ph-x" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="dialog-body" id="dlgPlanBody"></div>
+    </div>
+  </dialog>
+
+  <!-- 4. Gerador de Cartão PNG para Status / Stories -->
+  <dialog id="dlgVerseCard" class="celestial-dialog" closedby="any" aria-labelledby="dlgCardTitle">
+    <div class="dialog-shell">
+      <header class="dialog-head">
+        <span class="mono-kicker accent">🖼️ CARTÃO PARA STATUS &amp; STORIES</span>
+        <button type="button" class="icon-orb sm" onclick="closeTopLayer(document.getElementById('dlgVerseCard'))" aria-label="Fechar gerador de cartão" autofocus>
+          <i class="ph ph-x" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="dialog-body">
+        <h1 id="dlgCardTitle" class="sr-only">Gerador de Cartão</h1>
+        <div class="preset-pills" style="margin-bottom:14px;">
+          <button type="button" class="micro-pill active" data-cstyle="celestial" onclick="setCardStyle('celestial')">☀️ Branco Celestial</button>
+          <button type="button" class="micro-pill" data-cstyle="vigilia" onclick="setCardStyle('vigilia')">🌙 Quarta Vigília</button>
+          <button type="button" class="micro-pill" data-cstyle="altar" onclick="setCardStyle('altar')">🕯️ Altar Dourado</button>
+        </div>
+        <div id="verseCardPreview" class="verse-card-preview style-celestial">
+          <span class="mono-kicker">✦ CARTA ABERTA ✦</span>
+          <p id="cardPreviewQuote"></p>
+          <span class="mono-kicker" id="cardPreviewRef"></span>
+          <div class="card-preview-foot">
+            <span class="brand-script">Deus nosso centro ♥</span>
+            <small>@cartaabertacast_</small>
+          </div>
+        </div>
+        <div class="card-actions-stack">
+          <button type="button" class="celestial-btn" onclick="downloadVerseCardPng('stories')">
+            <span class="btn-beam" aria-hidden="true"></span>
+            <span class="btn-inner">⬇ Baixar PNG Stories / Status (9:16) ✨</span>
+          </button>
+          <button type="button" class="mini-pill-btn full" onclick="downloadVerseCardPng('square')">⬇ Baixar PNG Quadrado (1:1)</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 5. Comunidade (Testemunhos & Caixinha de Perguntas) -->
+  <dialog id="dlgCommunity" class="celestial-dialog" closedby="any" aria-labelledby="dlgCommTitle">
+    <div class="dialog-shell">
+      <header class="dialog-head">
+        <span class="mono-kicker accent">✨ COMUNIDADE CARTA ABERTA</span>
+        <button type="button" class="icon-orb sm" onclick="closeTopLayer(document.getElementById('dlgCommunity'))" aria-label="Fechar comunidade" autofocus>
+          <i class="ph ph-x" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="dialog-body">
+        <h1 id="dlgCommTitle" class="sr-only">Comunidade Carta Aberta</h1>
+        <div class="preset-pills" style="margin-bottom:16px;">
+          <button type="button" class="micro-pill active" id="commTabTest" onclick="renderCommunityModal('testimonies')">✨ O que Deus fez</button>
+          <button type="button" class="micro-pill" id="commTabQuest" onclick="renderCommunityModal('questions')">💬 Caixinha Rai &amp; Lu</button>
+        </div>
+        <div id="dlgCommBody"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 6. Notificações -->
+  <dialog id="dlgNotifications" class="celestial-dialog" closedby="any" aria-labelledby="dlgNotifTitle">
+    <div class="dialog-shell">
+      <header class="dialog-head">
+        <span class="mono-kicker accent">🔔 NOTIFICAÇÕES DO RAI &amp; LU</span>
+        <button type="button" class="icon-orb sm" onclick="closeTopLayer(document.getElementById('dlgNotifications'))" aria-label="Fechar notificações" autofocus>
+          <i class="ph ph-x" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="dialog-body">
+        <h1 id="dlgNotifTitle" class="sr-only">Notificações</h1>
+        <div id="notificationsList" class="stack-list"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 7. Oração SOS -->
+  <dialog id="dlgSos" class="celestial-dialog" closedby="any" aria-labelledby="dlgSosTitle">
+    <div class="dialog-shell">
+      <header class="dialog-head">
+        <span class="mono-kicker accent">🕊️ ORAÇÃO SOS · NO SECRETO</span>
+        <button type="button" class="icon-orb sm" onclick="closeTopLayer(document.getElementById('dlgSos'))" aria-label="Fechar Oração SOS" autofocus>
+          <i class="ph ph-x" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="dialog-body sos-body">
+        <h1 id="dlgSosTitle" class="dialog-h1">Respire fundo. Deus está com você agora.</h1>
+        <blockquote class="hero-verse" style="margin:14px 0;">
+          “Não vos sobreveio tentação que não fosse humana; mas Deus é fiel e não permitirá que sejais tentados além das vossas forças.”
+        </blockquote>
+        <p class="mono-kicker accent" style="margin-bottom:18px;">1 CORÍNTIOS 10:13 · ARA</p>
+        <p class="reading-p">Senhor Jesus, neste exato instante eu me abrigo na Tua graça. Esvazio minha mente de toda ansiedade e tentação e recebo a Tua paz que excede todo entendimento. Sou filho(a) amado(a), não escravo. Guarda o meu coração e a minha casa. Amém.</p>
+        <button type="button" class="celestial-btn" style="margin-top:14px;width:100%;" onclick="finishSosPrayer()">
+          <span class="btn-beam" aria-hidden="true"></span>
+          <span class="btn-inner">🙏 Amém — Recebo a paz de Cristo</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 8. Conta, Login (Google / E-mail) & Perfil (Foto, Sexo, WhatsApp, Tema 3 Estados) -->
+  <dialog id="dlgAccount" class="celestial-dialog" closedby="any" aria-labelledby="dlgAccTitle">
+    <div class="dialog-shell">
+      <header class="dialog-head">
+        <span class="mono-kicker accent">👤 CONTA, PERFIL &amp; APARÊNCIA</span>
+        <button type="button" class="icon-orb sm" onclick="closeTopLayer(document.getElementById('dlgAccount'))" aria-label="Fechar perfil" autofocus>
+          <i class="ph ph-x" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="dialog-body" id="dlgAccountBody"></div>
+    </div>
+  </dialog>
+
+  <div class="toast-pill" id="v2Toast" role="status" aria-live="polite"></div>
+
+  <script src="shader.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

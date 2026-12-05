@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
   Alert,
+  Linking,
+  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -296,6 +298,22 @@ export const MinhaCartaScreen: React.FC = () => {
                 🌓 Tema Branco Celestial / Vigília
               </Text>
               <Text style={[styles.linkText, { color: colors.brandPrimary }]}>Trocar</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                if (Platform.OS === 'web' && typeof window !== 'undefined') {
+                  window.location.href = '/v2/';
+                } else {
+                  Linking.openURL('https://cartaaberta.76.13.174.70.sslip.io/v2/');
+                }
+              }}
+              style={[styles.settingRow, { borderBottomColor: colors.borderSubtle }]}
+            >
+              <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
+                ✨ Abrir Versão Studio v2 (Novo UI/UX)
+              </Text>
+              <Text style={[styles.linkText, { color: colors.brandPrimary }]}>Abrir ↗</Text>
             </Pressable>
 
             <Pressable

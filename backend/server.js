@@ -790,23 +790,26 @@ function upsertSocialUser({ name, email, provider, avatarUrl }) {
 }
 
 // --- GOOGLE OAUTH ---
-app.get('/api/auth/oauth/google', (_req, res) => {
+app.get('/api/auth/oauth/google', (req, res) => {
   if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
     return res.redirect(`${APP_PUBLIC_URL}/?oauth_error=google_not_configured`);
   }
+  const safeReturnTo = req.query.returnTo === '/v2/' ? '/v2/' : '/';
   const params = new URLSearchParams({
     client_id: process.env.GOOGLE_CLIENT_ID,
     redirect_uri: `${APP_PUBLIC_URL}/api/auth/oauth/google/callback`,
     response_type: 'code',
     scope: 'openid email profile',
     prompt: 'select_account',
+    state: safeReturnTo,
   });
   return res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
 });
 
 app.get('/api/auth/oauth/google/callback', async (req, res) => {
   const code = String(req.query.code || '');
-  if (!code) return res.redirect(`${APP_PUBLIC_URL}/?oauth_error=google_cancelled`);
+  const safeReturnTo = req.query.state === '/v2/' ? '/v2/' : '/';
+  if (!code) return res.redirect(`${APP_PUBLIC_URL}${safeReturnTo}?oauth_error=google_cancelled`);
   try {
     const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
@@ -824,17 +827,17 @@ app.get('/api/auth/oauth/google/callback', async (req, res) => {
       headers: { Authorization: `Bearer ${tokenJson.access_token}` },
     });
     const profile = await userRes.json();
-    if (!profile.email) return res.redirect(`${APP_PUBLIC_URL}/?oauth_error=google_no_email`);
+    if (!profile.email) return res.redirect(`${APP_PUBLIC_URL}${safeReturnTo}?oauth_error=google_no_email`);
     const { token } = upsertSocialUser({
       name: profile.name,
       email: profile.email,
       provider: 'google',
       avatarUrl: profile.picture || '',
     });
-    return res.redirect(`${APP_PUBLIC_URL}/?oauth_token=${encodeURIComponent(token)}`);
+    return res.redirect(`${APP_PUBLIC_URL}${safeReturnTo}?oauth_token=${encodeURIComponent(token)}`);
   } catch (err) {
     console.error('Erro Google OAuth:', err);
-    return res.redirect(`${APP_PUBLIC_URL}/?oauth_error=google_failed`);
+    return res.redirect(`${APP_PUBLIC_URL}${safeReturnTo}?oauth_error=google_failed`);
   }
 });
 
