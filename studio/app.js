@@ -182,6 +182,10 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function jsArg(str) {
+  return escapeHtml(JSON.stringify(String(str ?? '')));
+}
+
 function loadJson(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -562,13 +566,27 @@ function switchView(view) {
 }
 
 function initSpotlightPointer() {
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.addEventListener('pointermove', e => {
     const card = e.target.closest?.('.spotlight-card');
-    if (!card) return;
-    const rect = card.getBoundingClientRect();
-    card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+    if (card) {
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+      card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+
+      if (!prefersReduced && card.classList.contains('tilt-card') && !window.CartaShader?.isPaused()) {
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        card.style.transform = `perspective(900px) rotateX(${(-ny * 5.5).toFixed(2)}deg) rotateY(${(nx * 5.5).toFixed(2)}deg) translateY(-4px)`;
+      }
+    }
   }, { passive: true });
+
+  document.querySelectorAll('.tilt-card').forEach(card => {
+    card.addEventListener('pointerleave', () => {
+      card.style.transform = '';
+    });
+  });
 }
 
 // ==========================================================================
@@ -633,17 +651,17 @@ function renderPillars() {
   const count = (wordDone ? 1 : 0) + (fastDone ? 1 : 0) + (prayerDone ? 1 : 0);
 
   document.getElementById('pillarsBadge').textContent =
-    count === 3 ? `✨ 3/3 · ${state.pillars.streak}d` : `${count}/3 hoje`;
+    count === 3 ? `✦ 3 / 3 · ${state.pillars.streak}d` : `${count} / 3 hoje`;
   document.getElementById('pillarsProgressFill').style.width = `${Math.round((count / 3) * 100)}%`;
 
   document.getElementById('pillarRowWord').classList.toggle('done', wordDone);
-  document.getElementById('pillarWordTag').textContent = wordDone ? '✓ Lida' : 'Ler →';
+  document.getElementById('pillarWordTag').textContent = wordDone ? '✓ Lida hoje' : 'Marcar lida';
 
   document.getElementById('pillarRowFast').classList.toggle('done', fastDone);
-  document.getElementById('pillarFastTag').textContent = fastActive ? '✨ Ativo' : state.pillars.fast ? '✓ Feito' : 'Iniciar →';
+  document.getElementById('pillarFastTag').textContent = fastActive ? '✦ Em andamento' : state.pillars.fast ? '✓ Consagrado' : 'Consagrar';
 
   document.getElementById('pillarRowPrayer').classList.toggle('done', prayerDone);
-  document.getElementById('pillarPrayerTag').textContent = prayerDone ? '✓ Feita' : 'Orar →';
+  document.getElementById('pillarPrayerTag').textContent = prayerDone ? '✓ Feita hoje' : 'Marcar feita';
 
   document.getElementById('vigiliaStripSub').textContent = state.vigiliaReminded
     ? '🔔 Lembrete ativo · Sexta 03:00'
@@ -752,14 +770,14 @@ function renderPalavra() {
       return `
         <button type="button" class="beam-card spotlight-card plan-card reveal-item" style="--stagger:${i}" onclick="openPlanModal('biblia','${bp.id}')">
           <div>
-            <span class="mono-kicker accent">${escapeHtml(bp.badge)}</span>
+            <span class="sacred-kicker accent">${escapeHtml(bp.badge)}</span>
             <h3 class="card-h3">${escapeHtml(bp.title)}</h3>
             <p class="card-lead">${escapeHtml(bp.subtitle)}</p>
           </div>
           <div>
             <div class="card-head-row" style="align-items:center;">
-              <span class="mono-footnote" style="margin:0;">${done}/${bp.items.length} capítulos</span>
-              <span class="mono-kicker accent">${pct}%</span>
+              <span class="sacred-footnote" style="margin:0;">${done}/${bp.items.length} capítulos</span>
+              <span class="sacred-kicker accent">${pct}%</span>
             </div>
             <div class="progress-shell" style="margin-top:8px;"><div class="progress-fill" style="width:${pct}%"></div></div>
           </div>
@@ -772,14 +790,14 @@ function renderPalavra() {
       return `
         <button type="button" class="beam-card spotlight-card plan-card reveal-item" style="--stagger:${i}" onclick="openPlanModal('planos','${pl.id}')">
           <div>
-            <span class="mono-kicker accent">${escapeHtml(pl.badge)}</span>
+            <span class="sacred-kicker accent">${escapeHtml(pl.badge)}</span>
             <h3 class="card-h3">${escapeHtml(pl.title)}</h3>
             <p class="card-lead">${escapeHtml(pl.subtitle)}</p>
           </div>
           <div>
             <div class="card-head-row" style="align-items:center;">
-              <span class="mono-footnote" style="margin:0;">${done}/${pl.items.length} dias</span>
-              <span class="mono-kicker accent">${pct}%</span>
+              <span class="sacred-footnote" style="margin:0;">${done}/${pl.items.length} dias</span>
+              <span class="sacred-kicker accent">${pct}%</span>
             </div>
             <div class="progress-shell" style="margin-top:8px;"><div class="progress-fill" style="width:${pct}%"></div></div>
           </div>
@@ -789,11 +807,11 @@ function renderPalavra() {
     grid.innerHTML = TRILHAS_CAST.map((tr, i) => `
       <button type="button" class="surface-card spotlight-card plan-card reveal-item" style="--stagger:${i}" onclick="openTrilhaInCast('${tr.query}')">
         <div>
-          <span class="mono-kicker accent">${escapeHtml(tr.badge)}</span>
+          <span class="sacred-kicker accent">${escapeHtml(tr.badge)}</span>
           <h3 class="card-h3">${escapeHtml(tr.title)}</h3>
           <p class="card-lead">${escapeHtml(tr.subtitle)}</p>
         </div>
-        <span class="mono-kicker accent">Abrir vídeos no Cast →</span>
+        <span class="sacred-kicker accent">Abrir vídeos no Cast →</span>
       </button>`).join('');
   }
 }
@@ -939,7 +957,7 @@ function renderPrayers() {
     <div class="list-item-card">
       <div class="card-head-row" style="align-items:center;">
         <h4>${escapeHtml(p.author)}</h4>
-        <span class="mono-footnote" style="margin:0;">${escapeHtml(p.createdAtLabel || '')}</span>
+        <span class="sacred-footnote" style="margin:0;">${escapeHtml(p.createdAtLabel || '')}</span>
       </div>
       ${p.prayedByHosts ? `<span class="hosts-tag">♥ Rai &amp; Lu oraram por você</span>` : ''}
       <p>${escapeHtml(p.text)}</p>
@@ -1001,52 +1019,58 @@ function renderFasting() {
     const elapsed = Date.now() - state.activeFast.startedAt;
     const pct = Math.min(100, Math.round((elapsed / (state.activeFast.targetHours * 3600000)) * 100));
     card.innerHTML = `
-      <div class="hero-rays" aria-hidden="true"></div>
-      <span class="mono-kicker accent">🕊️ JEJUM EM ANDAMENTO · ${escapeHtml(state.activeFast.typeLabel)}</span>
-      <div class="celestial-ring-stage">
-        <div class="ring-wave wave-1" aria-hidden="true"></div>
-        <div class="ring-wave wave-2" aria-hidden="true"></div>
-        <div class="ring-core">
-          <span class="ring-digits sm" id="liveFastDigits">${formatHms(elapsed)}</span>
-          <span class="mono-kicker accent" id="liveFastMeta">Meta ${state.activeFast.targetHours}h · ${pct}%</span>
+      <img src="assets/pillar-jejum.jpg" alt="" class="sanctuary-bg-art" aria-hidden="true" />
+      <div class="sanctuary-bg-scrim" aria-hidden="true"></div>
+      <div class="sanctuary-fg">
+        <span class="sacred-kicker accent">✦ JEJUM EM ANDAMENTO · ${escapeHtml(state.activeFast.typeLabel)}</span>
+        <div class="celestial-ring-stage">
+          <div class="ring-wave wave-1" aria-hidden="true"></div>
+          <div class="ring-wave wave-2" aria-hidden="true"></div>
+          <div class="ring-core">
+            <span class="ring-digits sm" id="liveFastDigits">${formatHms(elapsed)}</span>
+            <span class="sacred-kicker accent" id="liveFastMeta">Meta ${state.activeFast.targetHours}h · ${pct}%</span>
+          </div>
         </div>
-      </div>
-      <blockquote class="timer-hint">“${escapeHtml(state.activeFast.purpose)}”</blockquote>
-      <div class="progress-shell" style="width:100%;margin:12px 0 18px;">
-        <div class="progress-fill" id="liveFastFill" style="width:${pct}%"></div>
-      </div>
-      <div class="timer-cta-row">
-        <button type="button" class="celestial-btn" onclick="finishFast()">
-          <span class="btn-beam" aria-hidden="true"></span>
-          <span class="btn-inner">✨ Entregar e Concluir</span>
-        </button>
-        <button type="button" class="icon-orb" onclick="cancelFast()" aria-label="Cancelar jejum">
-          <i class="ph ph-x" aria-hidden="true"></i>
-        </button>
+        <blockquote class="timer-hint">“${escapeHtml(state.activeFast.purpose)}”</blockquote>
+        <div class="progress-shell luminous" style="width:100%;margin:12px 0 18px;">
+          <div class="progress-fill" id="liveFastFill" style="width:${pct}%"></div>
+        </div>
+        <div class="timer-cta-row">
+          <button type="button" class="celestial-btn" onclick="finishFast()">
+            <span class="btn-beam" aria-hidden="true"></span>
+            <span class="btn-inner">✦ Entregar e Concluir</span>
+          </button>
+          <button type="button" class="icon-orb" onclick="cancelFast()" aria-label="Cancelar jejum">
+            <i class="ph ph-x" aria-hidden="true"></i>
+          </button>
+        </div>
       </div>
     `;
   } else {
     const preset = FASTING_PRESETS.find(f => f.id === state.selectedFastId) || FASTING_PRESETS[0];
     card.innerHTML = `
-      <div class="hero-rays" aria-hidden="true"></div>
-      <span class="mono-kicker accent">🕊️ PILAR DO JEJUM · CONSAGRAÇÃO NO SECRETO</span>
-      <h3 class="card-h2" style="margin:8px 0 4px;">Consagre seu propósito hoje</h3>
-      <p class="card-lead" style="margin-top:0;">“Teu Pai, que vê em secreto, te recompensará.” — Mt 6:18</p>
-      <div class="preset-pills">
-        ${FASTING_PRESETS.map(p => `
-          <button type="button" class="micro-pill ${p.id === preset.id ? 'active' : ''}" onclick="selectFastPreset('${p.id}')">${escapeHtml(p.label)}</button>
-        `).join('')}
+      <img src="assets/pillar-jejum.jpg" alt="" class="sanctuary-bg-art" aria-hidden="true" />
+      <div class="sanctuary-bg-scrim" aria-hidden="true"></div>
+      <div class="sanctuary-fg">
+        <span class="sacred-kicker accent">✦ PILAR II · CONSAGRAÇÃO NO SECRETO</span>
+        <h3 class="card-h2" style="margin:8px 0 4px;">Consagre seu propósito hoje</h3>
+        <p class="card-lead" style="margin-top:0;">“Teu Pai, que vê em secreto, te recompensará.” — Mt 6:18</p>
+        <div class="preset-pills">
+          ${FASTING_PRESETS.map(p => `
+            <button type="button" class="micro-pill ${p.id === preset.id ? 'active' : ''}" onclick="selectFastPreset('${p.id}')">${escapeHtml(p.label)}</button>
+          `).join('')}
+        </div>
+        <div class="fast-detail-box">
+          <span class="sacred-kicker accent">✦ ${escapeHtml(preset.ref)}</span>
+          <p>${escapeHtml(preset.desc)}</p>
+          <blockquote>${escapeHtml(preset.prayer)}</blockquote>
+        </div>
+        <input type="text" id="fastPurposeInput" placeholder="Seu propósito diante de Deus (ex.: direção, família...)" style="width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface-solid);margin-bottom:14px;font-size:13.5px;" />
+        <button type="button" class="celestial-btn" onclick="startFast()">
+          <span class="btn-beam" aria-hidden="true"></span>
+          <span class="btn-inner">✦ Iniciar ${escapeHtml(preset.label)}</span>
+        </button>
       </div>
-      <div class="fast-detail-box">
-        <span class="mono-kicker accent">📖 ${escapeHtml(preset.ref)}</span>
-        <p>${escapeHtml(preset.desc)}</p>
-        <blockquote>${escapeHtml(preset.prayer)}</blockquote>
-      </div>
-      <input type="text" id="fastPurposeInput" placeholder="Seu propósito diante de Deus (ex.: direção, família...)" style="width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--border-subtle);background:var(--bg-surface-solid);margin-bottom:14px;font-size:13.5px;" />
-      <button type="button" class="celestial-btn" onclick="startFast()">
-        <span class="btn-beam" aria-hidden="true"></span>
-        <span class="btn-inner">🕊️ Iniciar ${escapeHtml(preset.label)}</span>
-      </button>
     `;
   }
 
@@ -1056,7 +1080,7 @@ function renderFasting() {
     ? logs.map(f => `
         <div class="list-item-card">
           <h4>🕊️ ${escapeHtml(f.purpose)}</h4>
-          <span class="mono-footnote">${escapeHtml(f.period)} · ${escapeHtml(f.date)}</span>
+          <span class="sacred-footnote">${escapeHtml(f.period)} · ${escapeHtml(f.date)}</span>
         </div>`).join('')
     : `<p class="card-lead">Seus jejuns concluídos ficarão registrados aqui e na sua Minha Carta.</p>`;
 }
@@ -1143,9 +1167,9 @@ function renderCouple() {
 
   document.getElementById('coupleLettersList').innerHTML = state.coupleLetters.map(l => `
     <div class="list-item-card">
-      <h4 style="font-family:var(--font-script);font-size:23px;color:var(--gold);">${escapeHtml(l.title)}</h4>
-      <p style="font-family:var(--font-display);font-size:18px;color:var(--text-primary);">${escapeHtml(l.body)}</p>
-      <span class="mono-footnote">${escapeHtml(l.from)} · ${escapeHtml(l.date)}</span>
+      <h4 style="font-family:var(--font-script);font-size:26px;color:var(--gold);">${escapeHtml(l.title)}</h4>
+      <p style="font-family:var(--font-editorial);font-style:italic;font-size:17.5px;color:var(--text-primary);">${escapeHtml(l.body)}</p>
+      <span class="sacred-footnote">${escapeHtml(l.from)} · ${escapeHtml(l.date)}</span>
     </div>`).join('');
 }
 
@@ -1312,24 +1336,24 @@ function openVideoPlayer(id, openModal = true) {
     <div class="yt-embed-wrap">
       <iframe src="https://www.youtube.com/embed/${encodeURIComponent(ep.youtubeId)}?rel=0" title="${escapeHtml(ep.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
     </div>
-    <span class="mono-kicker accent">${escapeHtml(ep.seriesLabel || 'CARTA ABERTA CAST')}</span>
+    <span class="sacred-kicker accent">${escapeHtml(ep.seriesLabel || 'CARTA ABERTA CAST')}</span>
     <h1 id="dlgPlayerTitle" class="dialog-h1" style="margin-top:4px;">${escapeHtml(ep.title)}</h1>
     <div class="preset-pills" style="justify-content:flex-start;margin:12px 0 18px;">
-      <button type="button" class="micro-pill ${watched ? 'active' : ''}" onclick="toggleWatchedEpisode('${escapeHtml(ep.id)}')">${watched ? '✓ Assistido' : '○ Marcar visto'}</button>
-      <button type="button" class="micro-pill ${fav ? 'active' : ''}" onclick="toggleFavEpisode('${escapeHtml(ep.id)}'); openVideoPlayer('${escapeHtml(ep.id)}', false)">${fav ? '⭐ Salvo' : '☆ Salvar'}</button>
-      <button type="button" class="micro-pill" onclick="openVerseCard(${JSON.stringify(verseText)}, ${JSON.stringify(verseRef)})">🖼️ Cartão</button>
+      <button type="button" class="micro-pill ${watched ? 'active' : ''}" onclick="toggleWatchedEpisode(${jsArg(ep.id)})">${watched ? '✓ Assistido' : '○ Marcar visto'}</button>
+      <button type="button" class="micro-pill ${fav ? 'active' : ''}" onclick="toggleFavEpisode(${jsArg(ep.id)}); openVideoPlayer(${jsArg(ep.id)}, false)">${fav ? '⭐ Salvo' : '☆ Salvar'}</button>
+      <button type="button" class="micro-pill" onclick="openVerseCard(${jsArg(verseText)}, ${jsArg(verseRef)})">🖼️ Cartão</button>
       <a class="micro-pill" style="text-decoration:none;" href="${escapeHtml(ep.youtubeUrl)}" target="_blank" rel="noopener">YouTube ↗</a>
     </div>
     <div class="list-item-card" style="margin-bottom:12px;">
-      <span class="mono-kicker accent">✨ GUIA DE ESTUDO · 3 PONTOS</span>
+      <span class="sacred-kicker accent">✦ GUIA DE ESTUDO · 3 PONTOS</span>
       <p style="margin-top:8px;">1. A Palavra de Deus realinha nossa casa da aparência para o relacionamento real com Cristo.</p>
       <p>2. Oração no secreto, jejum e escuta mútua protegem o lar contra o cansaço e a religiosidade.</p>
       <p>3. Aplique hoje: converse à mesa sem celular e entregue 1 pedido específico a Deus.</p>
     </div>
     <div class="list-item-card">
-      <span class="mono-kicker accent">📖 VERSÍCULO EM DESTAQUE</span>
-      <p class="highlight-verse marked" style="margin:8px 0 4px;" onclick="highlightVerse('${escapeHtml(verseRef)}', '${escapeHtml(verseText)}')">${escapeHtml(verseText)}</p>
-      <span class="mono-footnote">${escapeHtml(verseRef)} · Toque para guardar nos Grifos 💛</span>
+      <span class="sacred-kicker accent">✦ VERSÍCULO EM DESTAQUE</span>
+      <p class="highlight-verse marked" style="margin:8px 0 4px;" onclick="highlightVerse(${jsArg(verseRef)}, ${jsArg(verseText)})">${escapeHtml(verseText)}</p>
+      <span class="sacred-footnote">${escapeHtml(verseRef)} · Toque para guardar nos Grifos 💛</span>
     </div>
   `;
   if (openModal) openDialogById('dlgPlayer');
@@ -1350,28 +1374,28 @@ function openDevotionalDialog() {
   const dev = DEVOTIONALS[state.persona] || DEVOTIONALS.casal;
   const marked = (state.progress.highlightedVerses || []).some(v => v.ref === dev.ref);
   document.getElementById('dlgDevBody').innerHTML = `
-    <span class="mono-kicker accent">${escapeHtml(dev.kicker)}</span>
+    <span class="sacred-kicker accent">${escapeHtml(dev.kicker)}</span>
     <h1 id="dlgDevTitle" class="dialog-h1" style="margin-top:6px;">${escapeHtml(dev.title)}</h1>
     <p class="highlight-verse ${marked ? 'marked' : ''}" id="devVerseMark" onclick="toggleDevVerseMark()">${escapeHtml(dev.verse)}</p>
     <div class="card-head-row" style="align-items:center;margin-bottom:18px;">
-      <span class="mono-kicker accent">${escapeHtml(dev.ref)}</span>
+      <span class="sacred-kicker accent">${escapeHtml(dev.ref)}</span>
       <div style="display:flex;gap:8px;">
         <button type="button" class="mini-pill-btn" onclick="toggleDevVerseMark()">💛 Grifar</button>
         <button type="button" class="mini-pill-btn" onclick="openVerseCardFromHero()">🖼️ Cartão</button>
       </div>
     </div>
     <div class="list-item-card" style="margin-bottom:16px;">
-      <span class="mono-kicker">ORAÇÃO DE ABERTURA</span>
+      <span class="sacred-kicker">✦ ORAÇÃO DE ABERTURA</span>
       <p style="margin-top:6px;font-style:italic;">${escapeHtml(dev.prayer)}</p>
     </div>
     ${dev.paragraphs.map(p => `<p class="reading-p">${escapeHtml(p)}</p>`).join('')}
     <div class="list-item-card" style="margin:18px 0;">
-      <span class="mono-kicker accent">💬 PERGUNTA DA MESA</span>
-      <p style="font-family:var(--font-display);font-style:italic;font-size:20px;color:var(--text-primary);margin-top:6px;">${escapeHtml(dev.question)}</p>
+      <span class="sacred-kicker accent">✦ PERGUNTA DA MESA</span>
+      <p style="font-family:var(--font-editorial);font-style:italic;font-size:19.5px;color:var(--text-primary);margin-top:6px;">${escapeHtml(dev.question)}</p>
     </div>
     <button type="button" class="celestial-btn" style="width:100%;" onclick="completeDevotionalToday()">
       <span class="btn-beam" aria-hidden="true"></span>
-      <span class="btn-inner">✨ Concluir leitura e iluminar Pilar 📖</span>
+      <span class="btn-inner">✦ Concluir leitura e iluminar Pilar I</span>
     </button>
   `;
   openDialogById('dlgDevotional');
@@ -1444,9 +1468,9 @@ function downloadVerseCardPng(format) {
   c.height = h;
   const ctx = c.getContext('2d');
   const palettes = {
-    celestial: { stops: ['#FFFFFF', '#FFFAF0', '#ECF4FF'], text: '#171B24', gold: '#A47832', muted: '#5C6474' },
-    vigilia: { stops: ['#0B0F17', '#182235', '#2A2117'], text: '#F8F9FC', gold: '#E8C47E', muted: '#A7B1C4' },
-    altar: { stops: ['#251714', '#3D2418', '#5C3B20'], text: '#FFF8EF', gold: '#F2D69A', muted: '#DFD2C3' },
+    celestial: { stops: ['#FFFFFF', '#FFFAF0', '#ECF4FF'], halo: 'rgba(232, 194, 114, 0.24)', text: '#1F1A14', gold: '#A6792D', muted: '#695E4F' },
+    vigilia: { stops: ['#080C15', '#151F33', '#292014'], halo: 'rgba(233, 196, 124, 0.20)', text: '#F9F6EF', gold: '#E9C47C', muted: '#B5AE9F' },
+    altar: { stops: ['#231510', '#3B2316', '#5A3A1E'], halo: 'rgba(247, 222, 164, 0.22)', text: '#FFF8EF', gold: '#F2D69A', muted: '#DFD2C3' },
   };
   const pal = palettes[state.cardStyle] || palettes.celestial;
   const g = ctx.createLinearGradient(0, 0, w, h);
@@ -1456,44 +1480,55 @@ function downloadVerseCardPng(format) {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
 
+  // Celestial Halo Glow
+  const rad = ctx.createRadialGradient(w / 2, h * 0.44, 40, w / 2, h * 0.44, w * 0.62);
+  rad.addColorStop(0, pal.halo);
+  rad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = rad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Double Illuminated Sanctuary Frame + Corner Accents
   ctx.strokeStyle = pal.gold;
-  ctx.globalAlpha = 0.36;
+  ctx.globalAlpha = 0.44;
   ctx.lineWidth = 3;
-  ctx.strokeRect(56, 56, w - 112, h - 112);
+  ctx.strokeRect(52, 52, w - 104, h - 104);
+  ctx.globalAlpha = 0.22;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(72, 72, w - 144, h - 144);
   ctx.globalAlpha = 1;
 
   ctx.textAlign = 'center';
   ctx.fillStyle = pal.gold;
-  ctx.font = '600 30px Georgia, serif';
-  ctx.fillText('✦   C A R T A   A B E R T A   ✦', w / 2, format === 'stories' ? 240 : 150);
+  ctx.font = '700 32px "Cinzel", Georgia, serif';
+  ctx.fillText('✦   C A R T A   A B E R T A   ✦', w / 2, format === 'stories' ? 248 : 156);
 
-  const fs = format === 'stories' ? 60 : 50;
-  ctx.font = `italic 600 ${fs}px Georgia, serif`;
+  const fs = format === 'stories' ? 58 : 48;
+  ctx.font = `italic 600 ${fs}px "Playfair Display", Georgia, serif`;
   ctx.fillStyle = pal.text;
   const words = state.cardPayload.quote.split(/\s+/);
   const lines = [];
   let line = '';
   for (const word of words) {
     const test = line ? `${line} ${word}` : word;
-    if (ctx.measureText(test).width > w - 220 && line) {
+    if (ctx.measureText(test).width > w - 230 && line) {
       lines.push(line);
       line = word;
     } else line = test;
   }
   if (line) lines.push(line);
 
-  let y = h * 0.48 - (lines.length * fs * 1.4) / 2;
-  lines.forEach(l => { ctx.fillText(l, w / 2, y); y += fs * 1.4; });
+  let y = h * 0.47 - (lines.length * fs * 1.42) / 2;
+  lines.forEach(l => { ctx.fillText(l, w / 2, y); y += fs * 1.42; });
 
-  ctx.font = '700 32px sans-serif';
+  ctx.font = '700 30px "Cinzel", Georgia, serif';
   ctx.fillStyle = pal.gold;
-  ctx.fillText(state.cardPayload.ref.toUpperCase(), w / 2, y + 50);
+  ctx.fillText(state.cardPayload.ref.toUpperCase(), w / 2, y + 54);
 
-  ctx.font = 'italic 44px Georgia, serif';
-  ctx.fillText('Deus nosso centro ♥', w / 2, h - (format === 'stories' ? 200 : 140));
-  ctx.font = '500 28px sans-serif';
+  ctx.font = '400 72px "Great Vibes", Georgia, serif';
+  ctx.fillText('Deus nosso centro', w / 2, h - (format === 'stories' ? 210 : 148));
+  ctx.font = '500 26px "Outfit", sans-serif';
   ctx.fillStyle = pal.muted;
-  ctx.fillText('@cartaabertacast_  ·  YouTube @cartabertacast', w / 2, h - (format === 'stories' ? 138 : 92));
+  ctx.fillText('@cartaabertacast_  ·  YouTube @cartabertacast', w / 2, h - (format === 'stories' ? 136 : 92));
 
   const a = document.createElement('a');
   a.href = c.toDataURL('image/png');
@@ -1546,8 +1581,8 @@ function renderJournal() {
           <article class="surface-card">
             <p class="highlight-verse marked">${escapeHtml(v.text)}</p>
             <div class="card-head-row" style="align-items:center;margin-top:10px;">
-              <span class="mono-kicker accent">${escapeHtml(v.ref)}</span>
-              <button type="button" class="mini-pill-btn" onclick="openVerseCard(${JSON.stringify(v.text)}, ${JSON.stringify(v.ref)})">🖼️ Cartão</button>
+              <span class="sacred-kicker accent">${escapeHtml(v.ref)}</span>
+              <button type="button" class="mini-pill-btn" onclick="openVerseCard(${jsArg(v.text)}, ${jsArg(v.ref)})">🖼️ Cartão</button>
             </div>
           </article>`).join('')
       : `<p class="card-lead">Toque em qualquer versículo na Palavra de Hoje ou no Cast para grifar em amarelo 💛</p>`;
@@ -1561,8 +1596,8 @@ function renderJournal() {
   wrap.innerHTML = list.map(n => `
     <article class="surface-card">
       <div class="card-head-row" style="margin-bottom:8px;">
-        <span class="mono-kicker accent">${n.type === 'Memória de Betel' ? '✨ ' : ''}${escapeHtml(n.type)}</span>
-        <span class="mono-footnote" style="margin:0;">${escapeHtml(n.date)}</span>
+        <span class="sacred-kicker accent">${n.type === 'Memória de Betel' ? '✦ ' : ''}${escapeHtml(n.type)}</span>
+        <span class="sacred-footnote" style="margin:0;">${escapeHtml(n.date)}</span>
       </div>
       <p class="reading-p" style="margin:0;color:var(--text-primary);">${escapeHtml(n.text)}</p>
     </article>`).join('');
@@ -1598,7 +1633,7 @@ function renderCommunityModal(tab) {
           <div class="list-item-card">
             <div class="card-head-row">
               <h4>${escapeHtml(t.author)}</h4>
-              <span class="mono-footnote" style="margin:0;">${escapeHtml(t.createdAtLabel || '')}</span>
+              <span class="sacred-footnote" style="margin:0;">${escapeHtml(t.createdAtLabel || '')}</span>
             </div>
             ${t.featuredByHosts ? '<span class="hosts-tag">♥ Destaque do Rai &amp; da Lu</span>' : ''}
             <p>${escapeHtml(t.text)}</p>
@@ -1626,11 +1661,11 @@ function renderCommunityModal(tab) {
         ${(state.questions || []).map(q => `
           <div class="list-item-card">
             <div class="card-head-row">
-              <span class="mono-kicker accent">${q.category === 'eles' ? '👨 Eles' : q.category === 'elas' ? '👩 Elas' : '💑 Casal'}</span>
-              <span class="mono-footnote" style="margin:0;">${q.status === 'selected' ? '🎙️ Escolhida' : q.status === 'answered' ? '✓ Respondida' : 'Recebida'}</span>
+              <span class="sacred-kicker accent">${q.category === 'eles' ? '👨 Eles' : q.category === 'elas' ? '👩 Elas' : '💑 Casal'}</span>
+              <span class="sacred-footnote" style="margin:0;">${q.status === 'selected' ? '🎙️ Escolhida' : q.status === 'answered' ? '✓ Respondida' : 'Recebida'}</span>
             </div>
             <p style="color:var(--text-primary);margin-top:6px;">${escapeHtml(q.text)}</p>
-            <span class="mono-footnote">Por ${escapeHtml(q.author)}</span>
+            <span class="sacred-footnote">Por ${escapeHtml(q.author)}</span>
           </div>`).join('')}
       </div>`;
   }
@@ -1683,7 +1718,7 @@ function renderNotifications() {
         <div class="list-item-card">
           <h4>${escapeHtml(n.title)}</h4>
           <p>${escapeHtml(n.body)}</p>
-          <span class="mono-footnote">${escapeHtml(n.createdAtLabel || 'Recente')}</span>
+          <span class="sacred-footnote">${escapeHtml(n.createdAtLabel || 'Recente')}</span>
         </div>`).join('')
     : `<p class="card-lead">Nenhuma notificação no momento.</p>`;
 }
@@ -1702,7 +1737,7 @@ function renderAccountModal() {
   const sysLabel = getSystemScheme() === 'dark' ? 'Escuro' : 'Claro';
   const schemeControlHtml = `
     <div class="list-item-card" style="margin-top:16px;">
-      <span class="mono-kicker accent">APARÊNCIA (3 MODOS)</span>
+      <span class="sacred-kicker accent">✦ APARÊNCIA (3 MODOS)</span>
       <div class="preset-pills" style="justify-content:flex-start;margin:10px 0 0;">
         <button type="button" class="micro-pill ${!stored ? 'active' : ''}" onclick="setExplicitScheme('system')">Sistema (${sysLabel})</button>
         <button type="button" class="micro-pill ${stored === 'light' ? 'active' : ''}" onclick="setExplicitScheme('light')">☀️ Branco Celestial</button>
@@ -1730,7 +1765,7 @@ function renderAccountModal() {
   const u = state.user;
   body.innerHTML = `
     <h1 id="dlgAccTitle" class="dialog-h1">Meu Perfil</h1>
-    <p class="mono-footnote" style="margin:0 0 16px;">${escapeHtml(u.email)}</p>
+    <p class="sacred-footnote" style="margin:0 0 16px;">${escapeHtml(u.email)}</p>
     <div class="form-field"><label>Nome</label><input type="text" id="profName" value="${escapeHtml(u.name)}" /></div>
     <div class="form-field">
       <label>Sexo (ajusta trilha Eles / Elas)</label>
