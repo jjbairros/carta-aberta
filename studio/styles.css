@@ -124,17 +124,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .gold-foil-text {
   background: linear-gradient(
     115deg,
-    var(--gold-deep) 0%,
-    var(--gold) 28%,
-    var(--gold-bright) 48%,
-    light-dark(#fff5d1, #ffffff) 54%,
-    var(--gold) 70%,
-    var(--gold-deep) 100%
+    light-dark(#5c3b0e, #c89744) 0%,
+    light-dark(#8b5f1c, #e9c47c) 26%,
+    light-dark(#c59135, #f9e4ae) 48%,
+    light-dark(#e3b963, #ffffff) 54%,
+    light-dark(#8b5f1c, #e9c47c) 72%,
+    light-dark(#5c3b0e, #c89744) 100%
   );
   background-size: 240% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  filter: drop-shadow(0 2px 12px light-dark(rgba(255, 253, 248, 0.94), rgba(0, 0, 0, 0.45)));
   @media (prefers-reduced-motion: no-preference) {
     animation: goldFoilFlow 8s linear infinite;
   }
@@ -447,11 +448,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 420px;
-  height: 420px;
+  width: 480px;
+  height: 480px;
   transform: translate(-50%, -50%);
   color: var(--gold);
-  opacity: light-dark(0.16, 0.12);
+  opacity: light-dark(0.10, 0.11);
   pointer-events: none;
   z-index: 1;
   @media (prefers-reduced-motion: no-preference) {
@@ -462,17 +463,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 /* Illuminated Gold Corner Filigrees */
 .filigree {
   position: absolute;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   z-index: 3;
   pointer-events: none;
-  border-color: var(--gold-bright);
-  opacity: 0.72;
+  opacity: 0.78;
 }
-.filigree.tl { top: 14px; left: 14px; border-top: 1.5px solid; border-left: 1.5px solid; border-top-left-radius: 10px; }
-.filigree.tr { top: 14px; right: 14px; border-top: 1.5px solid; border-right: 1.5px solid; border-top-right-radius: 10px; }
-.filigree.bl { bottom: 14px; left: 14px; border-bottom: 1.5px solid; border-left: 1.5px solid; border-bottom-left-radius: 10px; }
-.filigree.br { bottom: 14px; right: 14px; border-bottom: 1.5px solid; border-right: 1.5px solid; border-bottom-right-radius: 10px; }
+.filigree.tl { top: 14px; left: 14px; border-top: 1.8px solid var(--gold); border-left: 1.8px solid var(--gold); border-top-left-radius: 10px; }
+.filigree.tr { top: 14px; right: 14px; border-top: 1.8px solid var(--gold); border-right: 1.8px solid var(--gold); border-top-right-radius: 10px; }
+.filigree.bl { bottom: 14px; left: 14px; border-bottom: 1.8px solid var(--gold); border-left: 1.8px solid var(--gold); border-bottom-left-radius: 10px; }
+.filigree.br { bottom: 14px; right: 14px; border-bottom: 1.8px solid var(--gold); border-right: 1.8px solid var(--gold); border-bottom-right-radius: 10px; }
 
 .hero-content-layer {
   position: relative;
